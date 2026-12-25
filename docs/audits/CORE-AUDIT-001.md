@@ -29,3 +29,6 @@ No source deletion or replacement is authorized by this partial audit alone. No 
 - [Cargo metadata](https://doc.rust-lang.org/cargo/commands/cargo-metadata.html)
 - [Cargo targets](https://doc.rust-lang.org/cargo/reference/cargo-targets.html)
 - [FAISS upstream](https://github.com/facebookresearch/faiss)
+
+## Approved correction — CORE-SETUP-002
+MySQL and FAISS are retained mandatory components, not replacement candidates. The standalone database is `core`. Django is a separate management interface; computational logic remains Rust. Earlier migration gates concerning replacement of these two components are superseded. No old database migration or deletion is implied.
