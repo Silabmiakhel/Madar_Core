@@ -8,18 +8,18 @@ fn main() {
 #[cfg(feature = "static")]
 fn static_link_faiss() {
     let manifest_dir = std::env::var("CARGO_MANIFEST_DIR").unwrap();
-    // Real OpenBLAS (valid BLAS + LAPACK implementation), vendored in model_core/native/openblas.
-    let openblas_root = std::path::Path::new(&manifest_dir)
-        .join("..")
-        .join("..")
-        .join("native")
-        .join("openblas");
-    let openblas_lib = openblas_root.join("lib").join("libopenblas.dll.a");
-    assert!(
-        openblas_lib.exists(),
-        "real OpenBLAS import library not found at {:?}",
-        openblas_lib
-    );
+    println!("cargo:rerun-if-env-changed=MADAR_OPENBLAS_ROOT");
+    let vendored = std::path::Path::new(&manifest_dir)
+        .join("..").join("..").join("native").join("openblas");
+    let valid = |p: &std::path::Path| p.join("lib/libopenblas.dll.a").is_file()
+        && (p.join("bin/libopenblas.dll").is_file() || p.join("bin/openblas.dll").is_file());
+    let openblas_root = match std::env::var_os("MADAR_OPENBLAS_ROOT") {
+        Some(p) => std::path::PathBuf::from(p),
+        None if valid(&vendored) => vendored,
+        None => std::path::PathBuf::from(r"C:\msys64\mingw64"),
+    };
+    assert!(valid(&openblas_root), "Real OpenBLAS import library and DLL required at {:?}; set MADAR_OPENBLAS_ROOT", openblas_root);
+    let openblas_lib = openblas_root.join("lib/libopenblas.dll.a");
     let blas_lib = openblas_lib.to_string_lossy().replace('\\', "/");
     let lapack_lib = blas_lib.clone();
     let mut cfg = cmake::Config::new("faiss");
@@ -60,18 +60,18 @@ fn static_link_faiss() {
     println!("cargo:rustc-link-lib=gomp");
     // Link against genuine OpenBLAS (both BLAS and LAPACK symbols).
     println!("cargo:rustc-link-lib=dylib=openblas");
-    println!("cargo:rerun-if-changed=../../native/openblas/lib/libopenblas.dll.a");
-    println!("cargo:rerun-if-changed=../../native/openblas/bin/openblas.dll");
+    println!("cargo:rerun-if-changed={}", openblas_lib.display());
+    println!("cargo:rerun-if-changed={}", openblas_root.join("bin").display());
 
     // Windows resolves imported DLLs before main(), so copy the OpenBLAS runtime
     // DLLs next to the produced executable (OUT_DIR is <target>/<profile>/build/<pkg>/out).
     let out_dir = std::path::PathBuf::from(std::env::var("OUT_DIR").unwrap());
     let exe_dir = out_dir.join("..").join("..").join("..");
     let bin_dir = openblas_root.join("bin");
-    for dll in ["openblas.dll", "flang.dll", "flangrti.dll", "libomp.dll"] {
+    for dll in ["libopenblas.dll", "openblas.dll", "flang.dll", "flangrti.dll", "libomp.dll", "libgfortran-5.dll", "libquadmath-0.dll", "libgcc_s_seh-1.dll", "libwinpthread-1.dll", "libgomp-1.dll", "libstdc++-6.dll"] {
         let src = bin_dir.join(dll);
         if src.exists() {
-            let _ = std::fs::copy(&src, exe_dir.join(dll));
+            std::fs::copy(&src, exe_dir.join(dll)).expect("copy native runtime DLL");
         }
     }
     if cfg!(feature = "gpu") {

@@ -1,6 +1,6 @@
 # Unfinished work
 
-- P0 CORE-BUILD-005: confirm installed OpenBLAS paths; configure native build and runtime DLL resolution; build and test Rust.
+- P0 CORE-BUILD-005: OpenBLAS installation confirmed and discovery updated; validate GNU build, runtime DLL resolution and Rust tests.
 - P0: validate authenticated dashboard against real Rust executable and MySQL/FAISS.
 - P1: inventory active Rust modules versus reference sources; integrate canonical storage and ingestion without losing behavior.
 - P1: audit old doc/docs references after relocation.

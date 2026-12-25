@@ -1,0 +1,3 @@
+# CORE-BUILD-005
+
+Owner confirmed MSYS2 OpenBLAS 0.3.30-2 installed, with /mingw64/lib/libopenblas.dll.a and /mingw64/bin/libopenblas.dll. Changed model_core/vendor/faiss-sys/build.rs to support MADAR_OPENBLAS_ROOT, vendored fallback and default MSYS2 prefix; validate import library and DLL; track changes; copy actual DLL name and available runtime dependencies, fail on copy errors. Updated guide STATUS, BACKLOG and DEPENDENCIES. No FAISS removal or replacement. No build executed remotely. GNU compiler/runtime compatibility and end-to-end health remain unverified. Reference: https://packages.msys2.org/package/mingw-w64-x86_64-openblas
