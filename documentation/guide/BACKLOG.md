@@ -41,3 +41,5 @@ CORE-BUILD-005 build and test acceptance passed per CORE-VALIDATION-009; live he
 - Map CORE-ARCH-025 duties to source, tests and runtime readiness; prioritize KB ingestion, provenance, strict grounding, then governed graph/experience/skill cycles and evolution.
 
 - CORE-KB-026: restore equivalent transport authentication/locality/malformed-request tests when governed learning endpoint is implemented; historical HTTP contract archived. Recheck all targets.
+
+Owner validation at 88c1b4d: cargo check --all-targets exit 0, finished in 7.99s; lib test reported 5 warnings (1 duplicate). Test execution and runtime KB integration remain pending.
