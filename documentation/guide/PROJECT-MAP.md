@@ -37,3 +37,5 @@ CORE-KB-021: restored model_evolution from migration reference; kernel/deputy/re
 CORE-IDENTITY-022: deputy/ is a legacy name for internal core learning capabilities, not a separate identity.
 
 CORE-IDENTITY-023: active core_learning/ replaces deputy/; legacy database names retained.
+
+CORE-ARCH-025: unified 13 operational/scientific responsibility groups; former Deputy capabilities belong to core_learning and other appropriate Core subsystems.

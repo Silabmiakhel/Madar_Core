@@ -15,3 +15,5 @@ CORE-RULE-005: KB governance and scientific answer verification are highest arch
 CORE-RULE-006: single intelligence identity, MADAR Core; all former Deputy capabilities belong to Core.
 
 CORE-RULE-007: permanent core duties 001–015; see documentation/rules/CORE-RULE-007.md.
+
+CORE-ARCH-025: preserve all thirteen user-specified responsibility groups and human approval gates; historical ports are not deployment changes.

@@ -37,3 +37,5 @@ CORE-BUILD-005 build and test acceptance passed per CORE-VALIDATION-009; live he
 - CORE-IDENTITY-023: verify all-target compilation and remaining legacy identifiers; no destructive database migration.
 
 - P0 CORE-KB-024: verify integrated Rust compilation before schema initialization or ingestion. Implement canonical KB control and evidence release gate before autonomous experiments.
+
+- Map CORE-ARCH-025 duties to source, tests and runtime readiness; prioritize KB ingestion, provenance, strict grounding, then governed graph/experience/skill cycles and evolution.
