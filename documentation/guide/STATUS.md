@@ -25,3 +25,5 @@ CORE-KB-AUDIT-019 initial source triage completed; scientific modules not integr
 CORE-KB-020 independent ingestion primitives activated in source; compilation pending.
 
 CORE-KB-021 source restoration and module declarations committed; build compatibility not verified.
+
+CORE-IDENTITY-023 physical module move committed; compilation pending.

@@ -1,4 +1,4 @@
-//! Initial Deputy policy configuration. No training engine is enabled.
+//! Core learning policy configuration. No training engine is enabled.
 pub(crate) mod typed_synthesis;
 pub(crate) use typed_synthesis::run_typed_synthesis_cycle;
 pub fn settings_json() -> String {

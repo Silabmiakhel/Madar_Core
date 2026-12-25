@@ -23,7 +23,7 @@ pub mod embedding;
 // CORE-KB-021: restore original evolution contracts; integrate canonical KB dependency group.
 pub(crate) mod model_evolution;
 pub mod kernel;
-pub mod deputy;
+pub mod core_learning;
 pub mod retrieval;
 pub mod mysql;
 pub mod pipeline;

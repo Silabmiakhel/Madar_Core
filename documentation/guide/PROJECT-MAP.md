@@ -35,3 +35,5 @@ CORE-KB-020: document, chunking, embedding exported by lib.rs; pipeline/mysql st
 CORE-KB-021: restored model_evolution from migration reference; kernel/deputy/retrieval/mysql/pipeline declared in lib.rs.
 
 CORE-IDENTITY-022: deputy/ is a legacy name for internal core learning capabilities, not a separate identity.
+
+CORE-IDENTITY-023: active core_learning/ replaces deputy/; legacy database names retained.

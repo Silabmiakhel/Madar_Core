@@ -928,13 +928,13 @@ impl Mysql {
     /// referenced by a still-current approved Fast A&Q entry is eligible.
     /// Approval of an answer is not blanket approval of all book contents.
     pub(crate) fn deputy_kb_rows(&self, book: &str, approval: &str)
-        -> Result<Vec<crate::deputy::KbRow>, String> {
+        -> Result<Vec<crate::core_learning::KbRow>, String> {
         use crate::kernel::evidence::live_snapshot::MAX_NODES;
         self.deputy_kb_rows_bounded(book, approval, MAX_NODES)
     }
 
     fn deputy_kb_rows_bounded(&self, book: &str, approval: &str, remaining: usize)
-        -> Result<Vec<crate::deputy::KbRow>, String> {
+        -> Result<Vec<crate::core_learning::KbRow>, String> {
         let rows: Vec<(String,String,String,String,String)> = self.conn()?.exec(
             r#"SELECT n.kind,n.id,n.parent_kind,n.parent_id,n.payload
             FROM (
@@ -969,7 +969,7 @@ impl Mysql {
 #[cfg(test)]
 mod opt08_2_mysql_integration {
     use super::*;
-    use crate::deputy::{kb_graph, run_kb_cycle, CycleApproval};
+    use crate::core_learning::{kb_graph, run_kb_cycle, CycleApproval};
 
     struct TestFixture<'a> {
         db: &'a Mysql,
@@ -1128,7 +1128,7 @@ mod opt08_2_mysql_integration {
         assert_eq!(after.get_u64("snapshot_edges"),Some(3));
         assert_eq!(after.get_u64("policy_version"),Some(policy));
         assert_eq!(after.get_bool("live_routing"),Some(false));
-        let deputy = crate::json::Json::parse(&crate::deputy::settings_json()).unwrap();
+        let deputy = crate::json::Json::parse(&crate::core_learning::settings_json()).unwrap();
         let settings = deputy.get("settings").unwrap();
         assert_eq!(settings.get_bool("automatic_learning"),Some(false));
         assert_eq!(settings.get_bool("weight_training"),Some(false));
@@ -1139,7 +1139,7 @@ mod opt08_2_mysql_integration {
     #[test]
     #[ignore = "Requires live MySQL and temporary database writes; run alone"]
     fn opt08_4_live_mysql_deputy_kb_multi_cycle() {
-        use crate::deputy::run_kb_multi_cycle;
+        use crate::core_learning::run_kb_multi_cycle;
         let db = Mysql::new().expect("MySQL connection failed");
         let mut a = TestFixture::new(&db);
         let mut b = TestFixture::new(&db);
@@ -1197,7 +1197,7 @@ mod opt08_2_mysql_integration {
     #[test]
     #[ignore = "Requires live MySQL and temporary database writes; run alone"]
     fn opt09_6_live_mysql_typed_synthesis() {
-        use crate::deputy::typed_synthesis::{synthesize_kb_multi_claim,typed_synthesis_report_json};
+        use crate::core_learning::typed_synthesis::{synthesize_kb_multi_claim,typed_synthesis_report_json};
         use crate::kernel::evidence::typed_synthesis::{ClaimStatus,Relation};
         let db=Mysql::new().unwrap();
         let mut a=TestFixture::new(&db);
@@ -1233,7 +1233,7 @@ mod opt08_2_mysql_integration {
         assert_eq!(r[0].direct_contradictions+r[0].evidence_contradictions,0);
         let json=typed_synthesis_report_json(&g).unwrap();
         assert_eq!(crate::json::Json::parse(&json).unwrap().get_bool("automatic_learning"),Some(false));
-        let live=crate::deputy::run_typed_synthesis_cycle(&db,&approval,&selections,900000).unwrap();
+        let live=crate::core_learning::run_typed_synthesis_cycle(&db,&approval,&selections,900000).unwrap();
         assert!(crate::json::Json::parse(&live).unwrap().get("persisted_skill_library").is_some());
         println!("[PASS] {}",json);
         a.cleanup().unwrap(); b.cleanup().unwrap();
@@ -1251,9 +1251,9 @@ impl Mysql {
     /// Each book requires its own explicit approval reference. Reads are bounded
     /// cumulatively; each statement has its own database snapshot.
     pub(crate) fn deputy_kb_rows_multi(&self, selections: &[(&str,&str)])
-        -> Result<Vec<(String,Vec<crate::deputy::KbRow>)>, String> {
+        -> Result<Vec<(String,Vec<crate::core_learning::KbRow>)>, String> {
         use crate::kernel::evidence::live_snapshot::{MAX_NODES, MAX_EDGES};
-        crate::deputy::validate_kb_selections(selections).map_err(str::to_owned)?;
+        crate::core_learning::validate_kb_selections(selections).map_err(str::to_owned)?;
         let mut remaining = MAX_NODES;
         let mut edges = 0usize;
         let mut batches = Vec::with_capacity(selections.len());
@@ -1309,7 +1309,7 @@ impl Mysql {
 }
 
  // OPT-12.1: internal persistence only; no HTTP or execution path.
-use crate::deputy::CycleApproval;
+use crate::core_learning::CycleApproval;
 use crate::kernel::evidence::{
     identity::EvidenceIdentity,
     experience_distillation::{DistilledExperience,ExperienceVerdict},
