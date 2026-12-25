@@ -11,3 +11,5 @@
 - migration/: reference material; not established as active runtime.
 - experiments/: experimental material; inventory pending.
 - documentation/: architecture, rules, algorithms, functions, formulas, technologies, database, benchmarks, audits, development and guide.
+
+web/users/: user management app; built-in auth models and admin, permission-gated landing page.

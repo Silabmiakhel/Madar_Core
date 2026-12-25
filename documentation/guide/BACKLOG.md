@@ -8,3 +8,5 @@
 - P1: map cognition, learning, memory, resource governance and benchmarks; implementation status unknown until audited.
 
 Do not close tasks without evidence. Add new tasks when discovered, with dependencies and acceptance criteria.
+
+- P0: execute users.tests and verify admin user/group permissions; capture actual Cargo output and exit codes.

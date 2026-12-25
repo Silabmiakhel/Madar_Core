@@ -1,5 +1,6 @@
 {% extends "admin/base_site.html" %}
 {% block content %}
+{% if perms.auth.view_user or perms.auth.change_user or perms.auth.view_group or perms.auth.change_group %}<p><a href="{% url 'user-management' %}">User management</a></p>{% endif %}
 <h1>MADAR Core — System status</h1>
 <p>Read-only diagnostics. No training or inference is started.</p>
 <table>

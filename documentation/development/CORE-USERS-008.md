@@ -1,0 +1,3 @@
+# CORE-USERS-008
+
+Added web/users app, staff and model-permission gated /admin/users/ landing, dashboard navigation and four tests. Built-in Django auth User, Group, Permission and admin retained; no schema change or custom authentication. Existing Django permissions govern account editing; delegate user/group change permissions only to trusted administrators. Updated five guide records. Tests not executed remotely. Cargo transcript contained commands but no results. Reference: https://docs.djangoproject.com/en/5.2/topics/auth/default/ and https://docs.djangoproject.com/en/5.2/ref/contrib/admin/

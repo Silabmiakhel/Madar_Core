@@ -1,0 +1,7 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<h1>User management</h1>
+<p>Manage accounts and permissions through Django's built-in administration.</p>
+{% if can_users %}<p><a href="{% url 'admin:auth_user_changelist' %}">Users</a></p>{% endif %}
+{% if can_groups %}<p><a href="{% url 'admin:auth_group_changelist' %}">Groups and permissions</a></p>{% endif %}
+{% endblock %}
