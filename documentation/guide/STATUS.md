@@ -27,3 +27,5 @@ CORE-KB-020 independent ingestion primitives activated in source; compilation pe
 CORE-KB-021 source restoration and module declarations committed; build compatibility not verified.
 
 CORE-IDENTITY-023 physical module move committed; compilation pending.
+
+CORE-KB-026: owner check exit 101, 9 test compile errors; targeted fixes committed, recheck pending.

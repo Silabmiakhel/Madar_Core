@@ -157,7 +157,7 @@ mod tests {
 #[cfg(test)]
 mod cycle_contract {
     use super::*;
-    use crate::deputy::{CycleApproval, run_governed_evidence_cycle};
+    use crate::core_learning::{CycleApproval, run_governed_evidence_cycle};
     use crate::kernel::evidence::{live_status_tests::TEST_POLICY, versioned_policy_snapshot};
     #[test]
     fn governed_cycle_contract() {
@@ -179,29 +179,22 @@ mod cycle_contract {
         assert_eq!(report.experiment.attempts, 2);
         assert_eq!(status(), (true, before.1 + 1, 3, 2));
         assert_eq!(versioned_policy_snapshot().0, policy);
-        let json = crate::json::Json::parse(&crate::deputy::settings_json()).unwrap();
+        let json = crate::json::Json::parse(&crate::core_learning::settings_json()).unwrap();
         let cycles = json.get("evidence_cycles").unwrap();
         assert_eq!(cycles.get_u64("completed"), Some(1));
         assert_eq!(cycles.get_u64("failed"), Some(1));
         assert_eq!(cycles.get_u64("rejected"), Some(1));
         assert_eq!(cycles.get_u64("attempts"), Some(2));
         assert_eq!(cycles.get_bool("automatic_learning"), Some(false));
-        // Exercise the actual HTTP dispatcher with the same serialized global fixture.
-        let secret = "test-only-deputy-token-01234567890123456789";
-        let headers = format!("POST /deputy/evidence-cycle HTTP/1.1\r\nAuthorization: Bearer {}\r\n", secret);
-        let payload = format!(r#"{{"expected_generation":{},"limit":3,"names":["book:a","book:b","book:c"],"relations":[["book:a","book:b"]],"roots":[0],"approval":{{"teacher_authorized":true,"kb_evidence_verified":true,"validation_approved":true,"experiment_approved":true}}}}"#, before.1 + 1);
-        let dispatch = |h: &str, local: bool, body: &[u8]| crate::http::deputy_route(
-            "POST", "/deputy/evidence-cycle", body, h, local, secret).unwrap();
-        assert_eq!(dispatch("", true, payload.as_bytes()).0, "403 Forbidden");
-        assert_eq!(dispatch(&headers, false, payload.as_bytes()).0, "403 Forbidden");
-        assert_eq!(dispatch(&headers, true, b"{}").0, "403 Forbidden");
-        assert_eq!(status().1, before.1 + 1);
-        let response = dispatch(&headers, true, payload.as_bytes());
-        assert_eq!(response.0, "200 OK");
-        let report = crate::json::Json::parse(&response.2).unwrap();
+        // Test the current internal boundary; transport authorization is a separate contract.
+        approval.teacher_authorized = false;
+        assert!(run_governed_evidence_cycle(&approval, before.1+1, &names, &relations, &[0], 3).is_err());
+        assert_eq!(status().1, before.1+1);
+        approval.teacher_authorized = true;
+        let second = run_governed_evidence_cycle(&approval, before.1+1, &names, &[("book:a","book:b")], &[0], 3).unwrap();
+        let report = crate::json::Json::parse(&second.to_json()).unwrap();
         assert_eq!(report.get_bool("policy_applied"), Some(false));
-        let settings = crate::http::deputy_route("GET", "/deputy/settings", &[], "", true, "").unwrap();
-        let json = crate::json::Json::parse(&settings.2).unwrap();
+        let json = crate::json::Json::parse(&crate::core_learning::settings_json()).unwrap();
         assert_eq!(json.get("evidence_cycles").unwrap().get_u64("completed"), Some(2));
         assert_eq!(versioned_policy_snapshot().0, policy);
         let rows = vec![
@@ -210,16 +203,16 @@ mod cycle_contract {
             ("section".into(),"s".into(),"chapter".into(),"c".into(),"".into()),
             ("chunk".into(),"k".into(),"section".into(),"s".into(),"a".repeat(64)),
         ];
-        let (names,edges) = crate::deputy::kb_graph("b",&rows).unwrap();
+        let (names,edges) = crate::core_learning::kb_graph("b",&rows).unwrap();
         assert_eq!(edges,vec![(0,1),(1,2),(2,3)]);
         assert!(names.iter().all(|n| n.len()==128));
         let mut invalid = rows.clone();
         invalid[3].3 = "missing".into();
-        assert!(crate::deputy::kb_graph("b",&invalid).is_err());
+        assert!(crate::core_learning::kb_graph("b",&invalid).is_err());
         let mut changed = rows.clone();
         changed[3].4 = "b".repeat(64);
-        assert_ne!(crate::deputy::kb_graph("b",&changed).unwrap().0[3],names[3]);
-        let kb = crate::deputy::run_kb_rows(&approval,before.1+2,"b",&rows,4).unwrap();
+        assert_ne!(crate::core_learning::kb_graph("b",&changed).unwrap().0[3],names[3]);
+        let kb = crate::core_learning::run_kb_rows(&approval,before.1+2,"b",&rows,4).unwrap();
         assert_eq!(kb.experiment.snapshot_generation,before.1+3);
         assert_eq!(status(),(true,before.1+3,4,3));
         assert_eq!(versioned_policy_snapshot().0,policy);

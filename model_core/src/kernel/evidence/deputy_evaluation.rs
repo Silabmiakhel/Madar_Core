@@ -85,7 +85,7 @@ mod tests {
         assert_eq!(update_policy(report.candidate), Ok(version + 1));
         assert_eq!(policy_snapshot().max_dense_bytes, report.candidate.max_dense_bytes);
         assert_eq!(update_policy(*old), Ok(version + 2));
-        let settings = crate::json::Json::parse(&crate::deputy::settings_json()).unwrap();
+        let settings = crate::json::Json::parse(&crate::core_learning::settings_json()).unwrap();
         assert_eq!(settings.get("settings").unwrap().get_bool("automatic_learning"), Some(false));
     }
 }
