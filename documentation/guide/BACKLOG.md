@@ -1,6 +1,5 @@
 # Unfinished work
 
-- P0: restore correct Python virtual environment interpreter; run Django check and config.tests users.tests.
 - P0: validate authenticated dashboard against real Rust executable and MySQL/FAISS.
 - P1: inventory active Rust modules versus reference sources; integrate canonical storage and ingestion without losing behavior.
 - P1: audit old doc/docs references after relocation.
