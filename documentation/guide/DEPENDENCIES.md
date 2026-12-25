@@ -5,3 +5,5 @@ Browser -> Django authenticated dashboard -> fixed local subprocess core_control
 OpenBLAS discovery: MADAR_OPENBLAS_ROOT override, valid vendored directory, then C:\msys64\mingw64. GNU runtime PATH must be consistent; rebuild validation pending.
 
 Dashboard -> users management -> Django auth User/Group/Permission -> existing MySQL auth tables.
+
+Local Django static serving: django.contrib.staticfiles with opt-in DJANGO_DEBUG=true and loopback runserver. Production debug remains false.

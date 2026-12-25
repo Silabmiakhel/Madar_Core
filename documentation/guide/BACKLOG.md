@@ -8,3 +8,5 @@
 - P1: investigate unused dependencies and methods; do not remove without dependency audit.
 
 CORE-BUILD-005 build and test acceptance passed per CORE-VALIDATION-009; live runtime health pending.
+
+- P0: verify admin static assets with local DJANGO_DEBUG=true; production static deployment remains separate.
