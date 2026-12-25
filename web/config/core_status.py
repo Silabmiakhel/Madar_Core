@@ -13,7 +13,10 @@ from django.views.decorators.http import require_GET
 def core_status(request):
     root = settings.BASE_DIR.parent / 'model_core'
     name = 'core_control.exe' if os.name == 'nt' else 'core_control'
-    executable = root / 'target' / 'release' / name
+    configured = os.getenv('MADAR_CORE_EXECUTABLE')
+    executable = Path(configured).expanduser() if configured else root / 'target' / 'release' / name
+    if not executable.is_absolute():
+        executable = root / executable
     if not executable.is_file():
         return JsonResponse({'status': 'not_built'}, status=503)
     try:
