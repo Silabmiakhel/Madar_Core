@@ -33,3 +33,5 @@ CORE-KB-AUDIT-019: initial scientific module inventory in documentation/audits/C
 CORE-KB-020: document, chunking, embedding exported by lib.rs; pipeline/mysql still inactive.
 
 CORE-KB-021: restored model_evolution from migration reference; kernel/deputy/retrieval/mysql/pipeline declared in lib.rs.
+
+CORE-IDENTITY-022: deputy/ is a legacy name for internal core learning capabilities, not a separate identity.

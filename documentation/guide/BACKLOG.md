@@ -31,3 +31,5 @@ CORE-BUILD-005 build and test acceptance passed per CORE-VALIDATION-009; live he
 - P0 CORE-KB-020: resolve missing model_evolution dependency and audit kernel/deputy/retrieval contracts before canonical Mysql/Pipeline activation. Verify extraction and chunking tests; no duplicate schema.
 
 - P0 CORE-KB-021: compile integrated dependency group; resolve transitive errors before enabling canonical schema/ingestion. Training remains disabled.
+
+- P0: audit and migrate deputy-labelled Rust modules and interfaces to core learning; preserve database identifiers until verified migration, integrate inactive capabilities and compile.

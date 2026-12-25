@@ -11,3 +11,5 @@ Use local GGUF and llama.cpp native runtime under Rust control; initial foregrou
 CORE-RULE-004: Django only UI and user management/authentication/authorization. Rust owns all operational state and computation, including conversations.
 
 CORE-RULE-005: KB governance and scientific answer verification are highest architectural priority; Rust owns all operations.
+
+CORE-RULE-006: single intelligence identity, MADAR Core; all former Deputy capabilities belong to Core.
