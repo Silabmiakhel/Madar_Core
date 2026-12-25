@@ -74,7 +74,10 @@ fn extract_docx(path: &Path) -> Result<Vec<ExtractedPage>, String> {
     {
         let mut entry = archive.by_name("word/document.xml")
             .map_err(|e| format!("DOCX missing word/document.xml: {}", e))?;
-        entry.read_to_string(&mut xml).map_err(|e| format!("DOCX xml read: {}", e))?;
+        const MAX_XML:u64=16*1024*1024;
+        if entry.size()>MAX_XML{return Err("DOCX XML exceeds budget".into());}
+        entry.take(MAX_XML+1).read_to_string(&mut xml).map_err(|e| format!("DOCX xml read: {}", e))?;
+        if xml.len() as u64>MAX_XML{return Err("DOCX XML exceeds budget".into());}
     }
 
     let mut reader = Reader::from_str(&xml);

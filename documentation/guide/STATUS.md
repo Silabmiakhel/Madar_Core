@@ -35,3 +35,5 @@ Owner validation at 88c1b4d: cargo check --all-targets exit 0, finished in 7.99s
 CORE-KB-027: registry bridge implemented; schema initialization not executed; compile and runtime verification pending.
 
 CORE-KB-028: upload registration implemented; compile/runtime pending; no extraction/indexing yet.
+
+CORE-KB-029: baseline worker implemented, not compiled or run; PDF and semantic embedding pending.

@@ -23,6 +23,10 @@ fn faiss_ok() -> bool {
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args == ["kb-worker"] {
+        if let Err(e)=madar_model_core::kb_worker::run(){eprintln!("{}",e);std::process::exit(1);}
+        return;
+    }
     if args.len()==3 && args[0]=="kb-upload" {
         let result=madar_model_core::kb_ingestion::register(&args[1],&args[2],std::io::stdin().lock());
         println!("{}",match result{Ok(id)=>serde_json::json!({"protocol":1,"id":id,"status":"uploaded"}),Err(_)=>serde_json::json!({"protocol":1,"error":"upload_failed"})});

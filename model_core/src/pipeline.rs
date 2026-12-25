@@ -318,6 +318,7 @@ impl Pipeline {
         }
 
         let chunks: Vec<Chunk> = build_chunks(&doc, s.chunk_size, s.chunk_overlap);
+        if chunks.len()>10000 {return Err("chunk budget exceeded".into());}
         if chunks.is_empty() {
             return Err("no meaningful text chunks extracted".to_string());
         }
@@ -329,6 +330,7 @@ impl Pipeline {
         // Batch embedding + insert into MySQL and FAISS.
         let texts: Vec<String> = chunks.iter().map(|c| c.text.clone()).collect();
         let vectors = self.embed(&texts, embedder)?;
+        if vectors.len()!=chunks.len() || vectors.iter().any(|v|v.is_empty()||v.iter().any(|x|!x.is_finite())){return Err("invalid embedding batch".into());}
         let dim = vectors.first().map(|v| v.len()).unwrap_or(DEFAULT_LOCAL_DIM);
         let mut flat = Vec::with_capacity(vectors.len() * dim);
         for v in &vectors {

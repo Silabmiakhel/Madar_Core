@@ -29,3 +29,5 @@ pub mod mysql;
 pub mod pipeline;
 
 pub mod kb_ingestion;
+
+pub mod kb_worker;

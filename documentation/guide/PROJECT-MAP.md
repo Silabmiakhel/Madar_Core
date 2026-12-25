@@ -43,3 +43,5 @@ CORE-ARCH-025: unified 13 operational/scientific responsibility groups; former D
 CORE-KB-027: core_control kb-list and explicit kb-init --confirm; web/knowledge/bridge.py read-only canonical registry.
 
 CORE-KB-028: kb_ingestion.rs and kb-upload CLI register original resources; Django relays bytes.
+
+CORE-KB-029: kb_worker.rs foreground baseline ingestion, existing pipeline/document reused.
