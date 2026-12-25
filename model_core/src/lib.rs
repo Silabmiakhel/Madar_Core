@@ -14,3 +14,8 @@ pub mod model_supervisor;
 pub mod model_settings;
 
 pub mod conversation;
+
+// CORE-KB-020: independent ingestion primitives; storage integration pending.
+pub mod document;
+pub mod chunking;
+pub mod embedding;

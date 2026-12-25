@@ -29,3 +29,5 @@ CORE-MODEL-017: model_settings.rs owns state/model-settings.json; sysinfo proces
 CORE-MODEL-018: conversation.rs owns MySQL conversation turns; chat.rs extracts optional runtime throughput.
 
 CORE-KB-AUDIT-019: initial scientific module inventory in documentation/audits/CORE-KB-AUDIT-019.md.
+
+CORE-KB-020: document, chunking, embedding exported by lib.rs; pipeline/mysql still inactive.

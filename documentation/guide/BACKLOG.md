@@ -27,3 +27,5 @@ CORE-BUILD-005 build and test acceptance passed per CORE-VALIDATION-009; live he
 - CORE-MODEL-018: validate MySQL user isolation and locking, throughput field compatibility, context budgeting, old Django session migration, runtime crash recovery and CORS. History display only; no multi-turn inference yet.
 
 - P0 CORE-RULE-005: knowledge sovereignty and fail-closed answer gate. Full dependency audit, ingestion, retrieval/provenance, verification, then experiments and deputy promotion. No unverified model answer release.
+
+- P0 CORE-KB-020: resolve missing model_evolution dependency and audit kernel/deputy/retrieval contracts before canonical Mysql/Pipeline activation. Verify extraction and chunking tests; no duplicate schema.
