@@ -6,3 +6,5 @@ pub mod json;
 pub mod fast_aq_snapshot;
 
 pub mod chat;
+
+pub mod model_registry;

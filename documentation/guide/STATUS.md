@@ -5,3 +5,5 @@ CORE-VALIDATION-009: owner report confirms Rust release build exit 0 and cargo t
 CORE-STATIC-011: owner screenshot shows unstyled admin; static serving under DEBUG=False suspected. Local opt-in debug setting implemented; browser verification passed.
 
 CORE-CHAT-012 implemented, not compiled or tested; local Ollama and model tag not confirmed.
+
+CORE-GGUF-013 implemented, compile and actual inference pending; owner placed GGUF files, runtime installation not confirmed.

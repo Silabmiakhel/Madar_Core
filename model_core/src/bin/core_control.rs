@@ -22,6 +22,18 @@ fn faiss_ok() -> bool {
 }
 
 fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args == ["models"] {
+        println!("{}", serde_json::json!({"protocol":1,"models":madar_model_core::model_registry::inventory()}));
+        return;
+    }
+    if args.len() == 2 && args[0] == "serve-model" {
+        if let Err(error) = madar_model_core::model_registry::serve(&args[1]) {
+            eprintln!("{}", error);
+            std::process::exit(1);
+        }
+        return;
+    }
     if std::env::args().skip(1).collect::<Vec<_>>() == ["chat"] {
         use std::io::Read;
         let mut input = String::new();
@@ -36,7 +48,7 @@ fn main() {
         return;
     }
     if std::env::args().skip(1).collect::<Vec<_>>() != ["health"] {
-        eprintln!("Usage: core_control health|chat");
+        eprintln!("Usage: core_control health|chat|models|serve-model <filename>");
         std::process::exit(2);
     }
     let db = database_ok();

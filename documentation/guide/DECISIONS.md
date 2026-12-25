@@ -5,3 +5,5 @@ Standalone Madar_Core; Rust computation; MySQL core and FAISS retained; Django m
 CORE-USERS-008: retain built-in Django User model and admin; users app provides management navigation, no duplicate tables.
 
 Diagnostic chat uses existing staff auth and local Rust-controlled Ollama adapter; no model download or external service automatically.
+
+Use local GGUF and llama.cpp native runtime under Rust control; initial foreground launch, CPU baseline, no Ollama.

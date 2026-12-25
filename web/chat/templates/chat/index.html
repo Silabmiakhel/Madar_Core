@@ -1,6 +1,9 @@
 {% extends "admin/base_site.html" %}
 {% block content %}
 <h1>Model chat</h1>
+<h2>Local GGUF inventory</h2>
+<ul>{% for model in models %}<li>{{ model.name }} — {{ model.bytes|filesizeformat }}</li>{% empty %}<li>No models reported by core.</li>{% endfor %}</ul>
+<p>Active model is selected by the core serve-model command.</p>
 <p>Local model diagnostic chat. Knowledge-base grounding and conversation memory are not yet connected.</p>
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
 {% if reply %}<h2>Model response</h2><div style="white-space:pre-wrap;overflow-wrap:anywhere">{{ reply }}</div>{% endif %}

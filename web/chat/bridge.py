@@ -23,4 +23,20 @@ def ask_core(message):
             return None, 'Local model is not configured.'
     except (OSError, subprocess.SubprocessError, ValueError):
         pass
-    return None, 'Core or local model unavailable.'
+    return None, 'Core or GGUF runtime unavailable. Start core_control serve-model first.'
+
+def list_models():
+    root = settings.BASE_DIR.parent / 'model_core'
+    name = 'core_control.exe' if os.name == 'nt' else 'core_control'
+    executable = Path(os.getenv('MADAR_CORE_EXECUTABLE') or root / 'target' / 'release' / name)
+    if not executable.is_absolute():
+        executable = root / executable
+    try:
+        result = subprocess.run([str(executable), 'models'], encoding='utf-8',
+            capture_output=True, cwd=root, timeout=5, check=True, shell=False)
+        data = json.loads(result.stdout)
+        if data.get('protocol') == 1 and isinstance(data.get('models'), list):
+            return data['models']
+    except (OSError, subprocess.SubprocessError, ValueError, AttributeError):
+        pass
+    return []

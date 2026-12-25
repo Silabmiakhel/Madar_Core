@@ -9,3 +9,5 @@ Dashboard -> users management -> Django auth User/Group/Permission -> existing M
 Local Django static serving: django.contrib.staticfiles with opt-in DJANGO_DEBUG=true and loopback runserver. Production debug remains false.
 
 Staff web chat -> Django bridge -> core_control chat stdin -> Rust chat -> loopback Ollama API. No KB grounding yet.
+
+CORE-GGUF-013 supersedes Ollama: Rust launches llama-server on loopback 18081; Rust chat uses /v1/chat/completions; web lists Rust inventory.

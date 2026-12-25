@@ -7,3 +7,8 @@ __pycache__/
 *.py[cod]
 **/target/
 *.log
+
+*.gguf
+/models/*
+!/models/README.md
+/runtime/

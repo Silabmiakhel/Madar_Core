@@ -15,3 +15,5 @@
 web/users/: user management app; built-in auth models and admin, permission-gated landing page.
 
 web/chat/ diagnostic web chat; model_core/src/chat.rs local model transport.
+
+models/ local ignored GGUF weights; runtime/ local llama-server binaries; model_core/src/model_registry.rs inventory and launch.

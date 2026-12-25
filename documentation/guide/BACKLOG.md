@@ -11,3 +11,5 @@ CORE-BUILD-005 build and test acceptance passed per CORE-VALIDATION-009; live he
 - P1: production static deployment remains separate.
 
 - P0 CORE-CHAT-012: compile new dependencies, run chat tests, configure local model and validate real response. Add conversation history, KB grounding and settings UI before production use.
+
+- P0 CORE-GGUF-013: install compatible llama-server, compile, verify inventory and inference. Web model switching, settings and lifecycle supervision pending.
