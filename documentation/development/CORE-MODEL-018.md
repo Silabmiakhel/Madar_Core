@@ -1,0 +1,3 @@
+# CORE-MODEL-018
+
+Rust-owned MySQL conversation storage with per-user locking, send/history/clear commands, latest 20 turns displayed, optional llama.cpp timings.predicted_per_second (no fabricated metric). Django passes authenticated user ID, no new session history writes. Old sessions not migrated or deleted. New Chat clears current user's stored turns. No multi-turn context yet. CLI trusted local boundary; runtime crash recovery and CORS remain pending. Tests updated, not executed. References: https://docs.rs/mysql/28/mysql/ and https://github.com/ggml-org/llama.cpp/tree/master/tools/server

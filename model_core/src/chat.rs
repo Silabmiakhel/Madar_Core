@@ -2,7 +2,9 @@
 use std::{io::Read, time::Duration};
 use serde_json::{json, Value};
 
-pub fn respond(prompt: &str) -> Result<String, &'static str> {
+pub fn respond(prompt: &str) -> Result<String, &'static str> { respond_measured(prompt).map(|(reply,_)|reply) }
+
+pub fn respond_measured(prompt: &str) -> Result<(String,Option<f64>), &'static str> {
     if prompt.trim().is_empty() || prompt.chars().count() > 4000 {
         return Err("invalid_message");
     }
@@ -24,7 +26,8 @@ pub fn respond(prompt: &str) -> Result<String, &'static str> {
     let data: Value = serde_json::from_slice(&body).map_err(|_| "invalid_response")?;
     let reply = data["choices"][0]["message"]["content"].as_str().ok_or("invalid_response")?;
     if reply.trim().is_empty() { return Err("invalid_response"); }
-    Ok(reply.to_owned())
+    let speed=data["timings"]["predicted_per_second"].as_f64().filter(|n|n.is_finite() && *n>=0.0);
+    Ok((reply.to_owned(),speed))
 }
 
 #[cfg(test)]

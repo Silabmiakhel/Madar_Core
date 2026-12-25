@@ -23,3 +23,5 @@ CORE-BUILD-005 build and test acceptance passed per CORE-VALIDATION-009; live he
 - P0: validate supervisor, authenticated inference, process shutdown and settings; persistent settings, crash recovery, telemetry, CORS restriction and ingestion pending.
 
 - P0 CORE-RULE-004: migrate Django session conversation history to Rust-owned user-isolated storage. Verify settings overwrite on Windows, telemetry, authenticated lifecycle; token throughput and crash recovery pending.
+
+- CORE-MODEL-018: validate MySQL user isolation and locking, throughput field compatibility, context budgeting, old Django session migration, runtime crash recovery and CORS. History display only; no multi-turn inference yet.

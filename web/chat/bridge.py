@@ -40,3 +40,17 @@ def list_models():
     except (OSError, subprocess.SubprocessError, ValueError, AttributeError):
         pass
     return []
+
+def conversation(user, action, message=None):
+    root = settings.BASE_DIR.parent / 'model_core'
+    executable = Path(os.getenv('MADAR_CORE_EXECUTABLE') or root / 'target' / 'release' / ('core_control.exe' if os.name == 'nt' else 'core_control'))
+    if not executable.is_absolute():
+        executable = root / executable
+    try:
+        result = subprocess.run([str(executable), 'conversation'], input=json.dumps({'user':user,'action':action,'message':message}), encoding='utf-8', capture_output=True, cwd=root, timeout=110, check=True, shell=False)
+        data = json.loads(result.stdout)
+        if isinstance(data, dict) and data.get('protocol') == 1:
+            return data
+    except (OSError, subprocess.SubprocessError, ValueError):
+        pass
+    return {'error':'conversation_unavailable'}

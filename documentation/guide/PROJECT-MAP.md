@@ -25,3 +25,5 @@ CORE-WORKSPACE-015: shared chat/base.html, web/knowledge/ and web/model_control/
 CORE-MODEL-016: model_supervisor.rs owns child process; web/model_control/bridge.py uses Rust CLI control protocol.
 
 CORE-MODEL-017: model_settings.rs owns state/model-settings.json; sysinfo process telemetry in supervisor.
+
+CORE-MODEL-018: conversation.rs owns MySQL conversation turns; chat.rs extracts optional runtime throughput.
