@@ -37,3 +37,5 @@ CORE-KB-027: registry bridge implemented; schema initialization not executed; co
 CORE-KB-028: upload registration implemented; compile/runtime pending; no extraction/indexing yet.
 
 CORE-KB-029: baseline worker implemented, not compiled or run; PDF and semantic embedding pending.
+
+CORE-KB-030: first integrity increment committed; compile/test pending.

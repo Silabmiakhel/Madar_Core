@@ -692,7 +692,7 @@ impl Mysql {
                 (bid,),
             ).map_err(|e| format!("get_vectors(book): {}", e))?,
             None => conn.query(
-                "SELECT v.chunk_id, v.vector, v.dim FROM knowledge_vectors v JOIN knowledge_chunks c ON c.id=v.chunk_id JOIN knowledge_books b ON b.id=c.book_id WHERE b.is_active=TRUE"
+                "SELECT v.chunk_id, v.vector, v.dim FROM knowledge_vectors v JOIN knowledge_chunks c ON c.id=v.chunk_id JOIN knowledge_books b ON b.id=c.book_id WHERE b.is_active=TRUE AND b.status='indexed' AND b.indexed_at IS NOT NULL"
             ).map_err(|e| format!("get_vectors(all): {}", e))?,
         };
         Ok(rows.into_iter().map(|r| {
@@ -1967,8 +1967,14 @@ fn opt14_2_live_faiss_mysql_hybrid_search(){
 }
 
 impl Mysql{
+    pub(crate) fn validate_vector_identity(&self, model:&str, version:&str)->Result<(),String>{
+        let n:Option<u64>=self.conn()?.exec_first("SELECT COUNT(*) FROM knowledge_vectors v JOIN knowledge_chunks c ON c.id=v.chunk_id JOIN knowledge_books b ON b.id=c.book_id WHERE b.is_active=TRUE AND b.status='indexed' AND b.indexed_at IS NOT NULL AND (NOT (BINARY v.model_id <=> BINARY ?) OR NOT (BINARY v.model_version <=> BINARY ?))",(model,version)).map_err(|e|e.to_string())?;
+        if n!=Some(0){return Err("incompatible embedding identity; reindex required".into());}
+        Ok(())
+    }
+
     pub(crate) fn active_vector_count(&self)->Result<usize,String>{
-        let n:Option<u64>=self.conn()?.query_first("SELECT COUNT(*) FROM knowledge_vectors v JOIN knowledge_chunks c ON c.id=v.chunk_id JOIN knowledge_books b ON b.id=c.book_id WHERE b.is_active=TRUE").map_err(|e|e.to_string())?;
+        let n:Option<u64>=self.conn()?.query_first("SELECT COUNT(*) FROM knowledge_vectors v JOIN knowledge_chunks c ON c.id=v.chunk_id JOIN knowledge_books b ON b.id=c.book_id WHERE b.is_active=TRUE AND b.status='indexed' AND b.indexed_at IS NOT NULL").map_err(|e|e.to_string())?;
         usize::try_from(n.ok_or("missing vector count")?).map_err(|e|e.to_string())
     }
 }

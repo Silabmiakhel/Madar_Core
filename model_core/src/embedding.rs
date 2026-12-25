@@ -71,12 +71,14 @@ pub fn vector_to_bytes(v: &[f32]) -> Vec<u8> {
 
 /// Convert MySQL `LONGBLOB` bytes back to f32 vector.
 pub fn bytes_to_vector(b: &[u8], dim: usize) -> Result<Vec<f32>, String> {
-    if b.len() != dim * 4 {
-        return Err(format!("vector blob length {} != dim {} * 4", b.len(), dim));
+    if dim.checked_mul(4) != Some(b.len()) {
+        return Err("vector blob length mismatch".into());
     }
-    Ok((0..dim)
+    let values:Vec<f32>=(0..dim)
         .map(|i| f32::from_le_bytes(b[i * 4..i * 4 + 4].try_into().unwrap()))
-        .collect())
+        .collect();
+    if values.iter().any(|x|!x.is_finite()){return Err("nonfinite vector".into());}
+    Ok(values)
 }
 
 /// Embed a batch of texts. Uses the supplied Rust model-backed embedder when
@@ -123,6 +125,14 @@ mod tests {
         assert_ne!(a, c);
         let dot: f32 = a.iter().zip(c.iter()).map(|(x, y)| x * y).sum();
         assert!(dot.abs() < 0.6, "unexpectedly similar unrelated texts: {}", dot);
+    }
+
+    #[test]
+    fn rejects_invalid_vector_bytes(){
+        assert!(bytes_to_vector(&f32::NAN.to_le_bytes(),1).is_err());
+        assert!(bytes_to_vector(&f32::INFINITY.to_le_bytes(),1).is_err());
+        assert!(bytes_to_vector(&[0;3],1).is_err());
+        assert!(bytes_to_vector(&[],usize::MAX).is_err());
     }
 
     #[test]

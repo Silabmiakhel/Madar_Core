@@ -411,6 +411,7 @@ impl Pipeline {
 
     fn build_resident_index(&self)->Result<ResidentGlobalIndex,String>{
         let s=self.settings.read().unwrap().clone();
+        self.db.validate_vector_identity(&s.embedding_model_id,&s.embedding_version)?;
         let vectors=self.db.get_vectors(None)?;
         let dim=vectors.first().map(|(_,_,d)|*d as usize).unwrap_or(s.dim());
         let mut flat=Vec::new();
@@ -418,7 +419,9 @@ impl Pipeline {
         let mut ids=Vec::new();
         for (id,blob,d) in &vectors{
             if *d<=0||*d as usize!=dim{return Err("mixed vector dimensions".into());}
-            flat.extend(crate::embedding::bytes_to_vector(blob,dim)?);
+            let decoded=crate::embedding::bytes_to_vector(blob,dim)?;
+            if decoded.iter().any(|x|!x.is_finite()){return Err("nonfinite stored vector".into());}
+            flat.extend(decoded);
             ids.push(id.clone());
         }
         let mut store=FaissStore::new_with_kind(dim,s.index_kind())?;
@@ -464,7 +467,7 @@ impl Pipeline {
         let chunks = self.db.get_chunks(None)?;
         let chunk_map: HashMap<String, ChunkMeta> = chunks.into_iter().map(|c| (c.id.clone(), c)).collect();
         let books = self.db.list_books()?;
-        let book_map: HashMap<String, Book> = books.into_iter().filter(|b| b.is_active).map(|b| (b.id.clone(), b)).collect();
+        let book_map: HashMap<String, Book> = books.into_iter().filter(|b| b.is_active && b.status=="indexed").map(|b| (b.id.clone(), b)).collect();
 
         // Lexical IDF-weighted query term coverage (corpus-independent).
         let q_tokens = crate::embedding::tokenize(query);

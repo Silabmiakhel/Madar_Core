@@ -1,0 +1,3 @@
+# CORE-KB-030 — retrieval integrity, first increment
+
+Global vector loading and count now require active indexed books with indexed_at present. Global rebuild rejects incompatible model ID/version (including missing metadata), mixed dimensions and nonfinite values. Nonhybrid book hydration excludes nonindexed books. Vector decoding rejects overflow, malformed lengths and nonfinite values; unit test added. No database mutation. Legacy ignored live fixtures may need explicit indexed_at and model metadata; do not weaken checks to accommodate them. Existing cache reuse and cross-process coherence remain unresolved; these changes do not establish a complete evidence gate. PDF isolation, semantic model integration and settings UI deferred. Compilation and tests pending.

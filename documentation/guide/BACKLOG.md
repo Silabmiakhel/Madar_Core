@@ -49,3 +49,5 @@ Owner validation at 88c1b4d: cargo check --all-targets exit 0, finished in 7.99s
 - CORE-KB-028: validate upload and schema, reconcile orphan originals, bound document decompression, integrate persistent ingestion worker and real embedding runtime; expose validated upload limits in settings.
 
 - CORE-KB-029: validate worker, isolate PDF parser, reconcile failed partial artifacts, enforce indexed-only retrieval and cross-process consistency before answer release; add model embedding and settings UI.
+
+- CORE-KB-030: validate live fixtures with indexed_at and embedding metadata; complete cross-process cache invalidation, atomic publication, PDF isolation, semantic embeddings and settings UI before grounded release.
