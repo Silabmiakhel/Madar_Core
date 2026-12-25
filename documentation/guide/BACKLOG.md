@@ -25,3 +25,5 @@ CORE-BUILD-005 build and test acceptance passed per CORE-VALIDATION-009; live he
 - P0 CORE-RULE-004: migrate Django session conversation history to Rust-owned user-isolated storage. Verify settings overwrite on Windows, telemetry, authenticated lifecycle; token throughput and crash recovery pending.
 
 - CORE-MODEL-018: validate MySQL user isolation and locking, throughput field compatibility, context budgeting, old Django session migration, runtime crash recovery and CORS. History display only; no multi-turn inference yet.
+
+- P0 CORE-RULE-005: knowledge sovereignty and fail-closed answer gate. Full dependency audit, ingestion, retrieval/provenance, verification, then experiments and deputy promotion. No unverified model answer release.

@@ -19,3 +19,5 @@ CORE-MODEL-016 implemented, uncompiled and untested. Supervisor token and launch
 CORE-MODEL-017 implemented durable settings and process RAM/CPU sampling; compile and local verification pending.
 
 CORE-MODEL-018 implemented; compilation, MySQL schema and real throughput verification pending.
+
+CORE-KB-AUDIT-019 initial source triage completed; scientific modules not integrated; current chat diagnostic only.

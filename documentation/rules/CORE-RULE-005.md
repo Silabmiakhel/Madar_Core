@@ -1,0 +1,3 @@
+# CORE-RULE-005 — Knowledge sovereignty
+
+Approved architectural priority: Rust owns knowledge, evidence, experiments, validated experience and answer release. Model output is a proposal, never independent evidence. Only authorized KB evidence may ground substantive answers. Insufficient evidence requires abstention. Structural citations alone do not prove entailment. Experiments must be bounded, reproducible and validated before promotion; preserve provenance, baseline and rollback. Django remains UI and user/access management. Diagnostic raw model chat is not a grounded answer and must not be represented as one. Priority P0: enforce this gate before normal answer release.

@@ -9,3 +9,5 @@ Diagnostic chat uses existing staff auth and local Rust-controlled Ollama adapte
 Use local GGUF and llama.cpp native runtime under Rust control; initial foreground launch, CPU baseline, no Ollama.
 
 CORE-RULE-004: Django only UI and user management/authentication/authorization. Rust owns all operational state and computation, including conversations.
+
+CORE-RULE-005: KB governance and scientific answer verification are highest architectural priority; Rust owns all operations.
