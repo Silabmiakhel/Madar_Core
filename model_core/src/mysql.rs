@@ -10,7 +10,7 @@ use mysql::{Pool, Row};
 const DB_USER: &str = "root";
 const DB_HOST: &str = "127.0.0.1";
 const DB_PORT: u16 = 3306;
-const DB_NAME: &str = "madar";
+const DB_NAME: &str = "core";
 
 /// Percent-encode userinfo for a mysql:// URL (e.g. `@` in a password -> `%40`).
 fn url_encode(s: &str) -> String {
