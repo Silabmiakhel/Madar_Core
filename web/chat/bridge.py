@@ -23,7 +23,7 @@ def ask_core(message):
             return None, 'Local model is not configured.'
     except (OSError, subprocess.SubprocessError, ValueError):
         pass
-    return None, 'Core or GGUF runtime unavailable. Start core_control serve-model first.'
+    return None, 'Core or GGUF runtime unavailable. Start the supervisor and load a model from Model Control.'
 
 def list_models():
     root = settings.BASE_DIR.parent / 'model_core'

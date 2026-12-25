@@ -8,3 +8,5 @@ pub mod fast_aq_snapshot;
 pub mod chat;
 
 pub mod model_registry;
+
+pub mod model_supervisor;

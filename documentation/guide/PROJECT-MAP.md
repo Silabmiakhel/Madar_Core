@@ -21,3 +21,5 @@ models/ local ignored GGUF weights; runtime/ local llama-server binaries; model_
 CORE-CHAT-014: standalone /chat/ root landing; chat template and local static CSS/JS under web/chat/.
 
 CORE-WORKSPACE-015: shared chat/base.html, web/knowledge/ and web/model_control/ standalone apps.
+
+CORE-MODEL-016: model_supervisor.rs owns child process; web/model_control/bridge.py uses Rust CLI control protocol.

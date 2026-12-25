@@ -10,7 +10,10 @@ pub fn respond(prompt: &str) -> Result<String, &'static str> {
         .no_proxy().redirect(reqwest::redirect::Policy::none())
         .connect_timeout(Duration::from_secs(3)).timeout(Duration::from_secs(90))
         .build().map_err(|_| "runtime_unavailable")?;
-    let response = client.post("http://127.0.0.1:18081/v1/chat/completions")
+    let key = std::env::var("MADAR_CONTROL_TOKEN").map_err(|_| "control_token_required")?;
+    let state = crate::model_supervisor::request(json!({"action":"status"}))?;
+    if state["state"] != "ready" {return Err("model_not_ready");}
+    let response = client.post("http://127.0.0.1:18081/v1/chat/completions").bearer_auth(key)
         .json(&json!({"model": "madar-local", "messages":[{"role":"user","content":prompt}],
             "stream":false,"max_tokens":512}))
         .send().map_err(|_| "runtime_unavailable")?;

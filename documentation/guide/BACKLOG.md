@@ -19,3 +19,5 @@ CORE-BUILD-005 build and test acceptance passed per CORE-VALIDATION-009; live he
 - CORE-CHAT-014: verify standalone chat on desktop/mobile; session display history is not model context. Live active model identity, streaming, settings and runtime security pending.
 
 - P0: connect Rust lifecycle supervision and general settings to Model Control; then integrate Rust ingestion, MySQL registry and FAISS for Knowledge Base. No fake vectorization or runtime state.
+
+- P0: validate supervisor, authenticated inference, process shutdown and settings; persistent settings, crash recovery, telemetry, CORS restriction and ingestion pending.

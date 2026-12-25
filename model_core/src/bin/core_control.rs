@@ -23,6 +23,19 @@ fn faiss_ok() -> bool {
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args == ["supervisor"] {
+        if let Err(e)=madar_model_core::model_supervisor::run(){eprintln!("{}",e);std::process::exit(1);}
+        return;
+    }
+    if args == ["model-control"] {
+        use std::io::Read;
+        let mut input=String::new();
+        let result=if std::io::stdin().take(8193).read_to_string(&mut input).is_ok() && input.len()<=8192 {
+            serde_json::from_str(&input).map_err(|_|"invalid_json").and_then(madar_model_core::model_supervisor::request)
+        }else{Err("invalid_request")};
+        println!("{}",result.unwrap_or_else(|e|serde_json::json!({"protocol":1,"error":e})));
+        return;
+    }
     if args == ["models"] {
         println!("{}", serde_json::json!({"protocol":1,"models":madar_model_core::model_registry::inventory()}));
         return;

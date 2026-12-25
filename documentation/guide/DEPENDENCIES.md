@@ -15,3 +15,5 @@ CORE-GGUF-013 supersedes Ollama: Rust launches llama-server on loopback 18081; R
 Standalone chat uses Django staff auth, CSRF, session display history (20 turns) and existing Rust bridge; no external UI dependencies.
 
 Workspace shares staff auth and local CSS. Model Control reads Rust inventory; Knowledge Base is UI scaffold only.
+
+Django -> core_control model-control -> authenticated loopback TCP 18082 -> Rust-owned llama-server child on 18081 with API key. Chat checks supervisor readiness before inference.
