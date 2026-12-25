@@ -41,3 +41,5 @@ CORE-IDENTITY-023: active core_learning/ replaces deputy/; legacy database names
 CORE-ARCH-025: unified 13 operational/scientific responsibility groups; former Deputy capabilities belong to core_learning and other appropriate Core subsystems.
 
 CORE-KB-027: core_control kb-list and explicit kb-init --confirm; web/knowledge/bridge.py read-only canonical registry.
+
+CORE-KB-028: kb_ingestion.rs and kb-upload CLI register original resources; Django relays bytes.

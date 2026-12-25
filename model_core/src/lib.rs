@@ -27,3 +27,5 @@ pub mod core_learning;
 pub mod retrieval;
 pub mod mysql;
 pub mod pipeline;
+
+pub mod kb_ingestion;

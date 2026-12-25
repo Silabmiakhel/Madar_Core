@@ -33,3 +33,5 @@ CORE-KB-026: owner check exit 101, 9 test compile errors; targeted fixes committ
 Owner validation at 88c1b4d: cargo check --all-targets exit 0, finished in 7.99s; lib test reported 5 warnings (1 duplicate). Test execution and runtime KB integration remain pending.
 
 CORE-KB-027: registry bridge implemented; schema initialization not executed; compile and runtime verification pending.
+
+CORE-KB-028: upload registration implemented; compile/runtime pending; no extraction/indexing yet.

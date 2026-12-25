@@ -45,3 +45,5 @@ CORE-BUILD-005 build and test acceptance passed per CORE-VALIDATION-009; live he
 Owner validation at 88c1b4d: cargo check --all-targets exit 0, finished in 7.99s; lib test reported 5 warnings (1 duplicate). Test execution and runtime KB integration remain pending.
 
 - CORE-KB-027: backup/review existing schema before explicit initialization; validate registry; integrate persistent Rust ingestion and evidence gate. Do not auto-run migrations.
+
+- CORE-KB-028: validate upload and schema, reconcile orphan originals, bound document decompression, integrate persistent ingestion worker and real embedding runtime; expose validated upload limits in settings.
