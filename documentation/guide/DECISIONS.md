@@ -1,0 +1,3 @@
+# Approved decisions
+
+Standalone Madar_Core; Rust computation; MySQL core and FAISS retained; Django management interface. Local CLI health bridge is initial implementation, not final inference architecture. Owner executes aggregate local acceptance tests; developer maintains implementation and records. documentation is sole root documentation directory. guide is mandatory living index.

@@ -1,0 +1,13 @@
+# Project map
+
+- model_core/Cargo.toml: Rust package and dependencies.
+- model_core/src/lib.rs: currently observed exports faiss, json, fast_aq_snapshot.
+- model_core/src/bin/core_control.rs: local health CLI.
+- model_core/src/mysql.rs: canonical storage source; full integration not verified.
+- model_core/src/pipeline.rs: ingestion source; full integration not verified.
+- model_core/vendor/faiss-sys/build.rs: native FAISS/OpenBLAS build.
+- web/config/: Django settings, dashboard, health bridge, routes and tests.
+- .env.example: shared local configuration template; actual .env is private.
+- migration/: reference material; not established as active runtime.
+- experiments/: experimental material; inventory pending.
+- documentation/: architecture, rules, algorithms, functions, formulas, technologies, database, benchmarks, audits, development and guide.

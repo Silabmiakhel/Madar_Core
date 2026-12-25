@@ -1,0 +1,3 @@
+# Relationships
+
+Browser -> Django authenticated dashboard -> fixed local subprocess core_control health -> MySQL SELECT 1 and FAISS in-memory probe. Django also uses MySQL core for its own tables. Rust FAISS -> faiss-sys -> native OpenBLAS and GNU C++ runtime. Pipeline source references MySQL, FAISS, document, chunking and embedding; active compilation and integration require verification. No persistent inference service established.
