@@ -29,3 +29,5 @@ CORE-BUILD-005 build and test acceptance passed per CORE-VALIDATION-009; live he
 - P0 CORE-RULE-005: knowledge sovereignty and fail-closed answer gate. Full dependency audit, ingestion, retrieval/provenance, verification, then experiments and deputy promotion. No unverified model answer release.
 
 - P0 CORE-KB-020: resolve missing model_evolution dependency and audit kernel/deputy/retrieval contracts before canonical Mysql/Pipeline activation. Verify extraction and chunking tests; no duplicate schema.
+
+- P0 CORE-KB-021: compile integrated dependency group; resolve transitive errors before enabling canonical schema/ingestion. Training remains disabled.

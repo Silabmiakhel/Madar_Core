@@ -19,3 +19,11 @@ pub mod conversation;
 pub mod document;
 pub mod chunking;
 pub mod embedding;
+
+// CORE-KB-021: restore original evolution contracts; integrate canonical KB dependency group.
+pub(crate) mod model_evolution;
+pub mod kernel;
+pub mod deputy;
+pub mod retrieval;
+pub mod mysql;
+pub mod pipeline;

@@ -23,3 +23,5 @@ CORE-MODEL-018 implemented; compilation, MySQL schema and real throughput verifi
 CORE-KB-AUDIT-019 initial source triage completed; scientific modules not integrated; current chat diagnostic only.
 
 CORE-KB-020 independent ingestion primitives activated in source; compilation pending.
+
+CORE-KB-021 source restoration and module declarations committed; build compatibility not verified.

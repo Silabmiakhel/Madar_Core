@@ -31,3 +31,5 @@ CORE-MODEL-018: conversation.rs owns MySQL conversation turns; chat.rs extracts 
 CORE-KB-AUDIT-019: initial scientific module inventory in documentation/audits/CORE-KB-AUDIT-019.md.
 
 CORE-KB-020: document, chunking, embedding exported by lib.rs; pipeline/mysql still inactive.
+
+CORE-KB-021: restored model_evolution from migration reference; kernel/deputy/retrieval/mysql/pipeline declared in lib.rs.
