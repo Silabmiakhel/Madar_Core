@@ -1,5 +1,3 @@
 # Current verified status
 
-Evidence: ../development/CORE-VALIDATION-004.md. Django check passed; four mocked bridge tests passed; MySQL migrations succeeded with local root configuration. Rust build and tests blocked by missing native OpenBLAS import library. Owner confirmed MSYS2 OpenBLAS 0.3.30-2 installation and both import library and DLL paths. Build discovery updated; rebuild pending. Dashboard live end-to-end health unverified. Documentation consolidation committed d02ffc5.
-
-CORE-USERS-008 implemented; four new tests authored, execution pending. CORE-BUILD-005 transcript lacked Cargo output, build remains unverified.
+CORE-VALIDATION-009: owner report confirms Rust release build exit 0 and cargo test exit 0; 42 passing test executions (some graph tests repeated across targets), zero failures. FAISS 7, evidence graph 5, identity 4, Fast AQ 1, graph compare 23, Moka 2. OpenBLAS installation confirmed. Earlier Django check, four mocked tests and migrations passed, but latest Django check and tests exit 1 because selected Python cannot import django. Interpreter selection is suspected, not confirmed. CORE-USERS-008 tests not executed. Live dashboard and MySQL health remain unverified.
