@@ -17,3 +17,5 @@ CORE-BUILD-005 build and test acceptance passed per CORE-VALIDATION-009; live he
 - P0 GGUF follow-up: verify browser chat, restrict runtime authentication/CORS, record Cargo.lock update; model token metadata warning noted.
 
 - CORE-CHAT-014: verify standalone chat on desktop/mobile; session display history is not model context. Live active model identity, streaming, settings and runtime security pending.
+
+- P0: connect Rust lifecycle supervision and general settings to Model Control; then integrate Rust ingestion, MySQL registry and FAISS for Knowledge Base. No fake vectorization or runtime state.

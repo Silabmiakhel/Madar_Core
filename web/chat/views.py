@@ -7,7 +7,7 @@ from .bridge import ask_core, list_models
 @require_http_methods(['GET', 'POST'])
 def chat_page(request):
     history = request.session.get('diagnostic_chat', [])
-    context = {'models': list_models(), 'history': history}
+    context = {'section': 'chat', 'models': list_models(), 'history': history}
     if request.method == 'POST':
         if request.POST.get('action') == 'clear':
             request.session.pop('diagnostic_chat', None)

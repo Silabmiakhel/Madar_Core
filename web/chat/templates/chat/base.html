@@ -1,0 +1,6 @@
+{% load static %}
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MADAR | {% block title %}Workspace{% endblock %}</title><link rel="stylesheet" href="{% static 'chat/chat.css' %}">{% block scripts %}{% endblock %}</head>
+<body><div class="shell">
+<aside><div class="brand"><span class="logo">M</span><div>MADAR<small>Intelligence workspace</small></div></div>
+<nav class="mainnav" aria-label="Main navigation"><a href="{% url 'model-chat' %}" {% if section == 'chat' %}aria-current="page"{% endif %}>Chat</a><a href="{% url 'knowledge-base' %}" {% if section == 'knowledge' %}aria-current="page"{% endif %}>Knowledge Base</a><a href="{% url 'model-control' %}" {% if section == 'models' %}aria-current="page"{% endif %}>Model Control</a></nav>{% block sidebar %}{% endblock %}<div class="sidebottom"><a href="{% url 'core-dashboard' %}">⚙ Core administration</a><small>{{ request.user.get_username }}</small></div></aside><main>{% block main %}{% endblock %}</main></div></body></html>

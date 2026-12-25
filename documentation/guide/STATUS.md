@@ -11,3 +11,5 @@ CORE-GGUF-013 implemented, compile and actual inference pending; owner placed GG
 Owner report: CORE-GGUF-013 release build succeeded in 89s; inventory lists two GGUF files (1,471,805,856 and 2,889,514,080 bytes). Qwen3-1.7B loaded successfully, 4 threads, 2048 context, one slot, loopback 18081. Actual chat response not yet verified. Runtime warns no API key and permissive CORS.
 
 CORE-CHAT-014 standalone responsive chat implemented; browser and tests pending.
+
+CORE-WORKSPACE-015 navigation and tabs implemented; Rust inventory displayed; resource ingestion and lifecycle controls explicitly disabled pending integration. Tests and browser verification pending.

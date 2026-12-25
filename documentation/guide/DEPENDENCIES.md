@@ -13,3 +13,5 @@ Staff web chat -> Django bridge -> core_control chat stdin -> Rust chat -> loopb
 CORE-GGUF-013 supersedes Ollama: Rust launches llama-server on loopback 18081; Rust chat uses /v1/chat/completions; web lists Rust inventory.
 
 Standalone chat uses Django staff auth, CSRF, session display history (20 turns) and existing Rust bridge; no external UI dependencies.
+
+Workspace shares staff auth and local CSS. Model Control reads Rust inventory; Knowledge Base is UI scaffold only.
