@@ -21,3 +21,5 @@ CORE-BUILD-005 build and test acceptance passed per CORE-VALIDATION-009; live he
 - P0: connect Rust lifecycle supervision and general settings to Model Control; then integrate Rust ingestion, MySQL registry and FAISS for Knowledge Base. No fake vectorization or runtime state.
 
 - P0: validate supervisor, authenticated inference, process shutdown and settings; persistent settings, crash recovery, telemetry, CORS restriction and ingestion pending.
+
+- P0 CORE-RULE-004: migrate Django session conversation history to Rust-owned user-isolated storage. Verify settings overwrite on Windows, telemetry, authenticated lifecycle; token throughput and crash recovery pending.

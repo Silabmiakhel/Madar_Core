@@ -1,0 +1,3 @@
+# CORE-MODEL-017
+
+Owner approved CORE-RULE-004. Added CORE-FN-006 Rust durable validated model settings in ignored state/model-settings.json, write/sync/rename before updating supervisor. Added process RSS and CPU samples using existing sysinfo; first CPU sample may be zero, CPU can exceed 100% across cores. UI displays samples on refresh. Added three unit tests, not run. No new dependency. Token throughput, crash recovery, CORS and conversation ownership migration pending. Windows overwrite and compilation require acceptance. References: https://docs.rs/sysinfo/0.33/sysinfo/struct.Process.html ; https://doc.rust-lang.org/std/fs/fn.rename.html

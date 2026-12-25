@@ -15,3 +15,5 @@ CORE-CHAT-014 standalone responsive chat implemented; browser and tests pending.
 CORE-WORKSPACE-015 navigation and tabs implemented; Rust inventory displayed; resource ingestion and lifecycle controls explicitly disabled pending integration. Tests and browser verification pending.
 
 CORE-MODEL-016 implemented, uncompiled and untested. Supervisor token and launch required; settings session-only.
+
+CORE-MODEL-017 implemented durable settings and process RAM/CPU sampling; compile and local verification pending.

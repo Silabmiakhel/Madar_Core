@@ -1,0 +1,3 @@
+# CORE-RULE-004 — Core ownership
+
+Owner-approved: Django is only the user interface and user management/authentication/authorization boundary. Rust owns all model control, inference, conversations, history, memory, learning, knowledge ingestion, settings, resource governance and authoritative operational state. Django validates access and transports requests; no independent computational or conversation state. Existing Django session chat history is transitional technical debt and must migrate to Rust-owned storage with user isolation. MySQL and FAISS remain canonical components. Every new setting must be exposed through the corresponding UI without duplicating authority.

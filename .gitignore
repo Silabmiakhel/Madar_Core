@@ -12,3 +12,5 @@ __pycache__/
 /models/*
 !/models/README.md
 /runtime/
+
+/state/

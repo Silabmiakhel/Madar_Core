@@ -17,3 +17,5 @@ Standalone chat uses Django staff auth, CSRF, session display history (20 turns)
 Workspace shares staff auth and local CSS. Model Control reads Rust inventory; Knowledge Base is UI scaffold only.
 
 Django -> core_control model-control -> authenticated loopback TCP 18082 -> Rust-owned llama-server child on 18081 with API key. Chat checks supervisor readiness before inference.
+
+CORE-MODEL-017 uses std filesystem and existing sysinfo 0.33; state/ ignored. References https://docs.rs/sysinfo/0.33/sysinfo/struct.System.html and https://doc.rust-lang.org/std/fs/fn.rename.html.

@@ -10,3 +10,5 @@ pub mod chat;
 pub mod model_registry;
 
 pub mod model_supervisor;
+
+pub mod model_settings;

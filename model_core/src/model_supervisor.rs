@@ -1,11 +1,13 @@
 //! CORE-FN-005: single-owner local model lifecycle supervisor.
 use std::{io::{BufRead, BufReader, Write, Read}, net::{TcpListener,TcpStream}, process::{Child,Command,Stdio}, time::Duration};
 use serde_json::{json,Value};
+use crate::model_settings::Settings;
+use sysinfo::{System,Pid};
 const ADDRESS: &str = "127.0.0.1:18082";
 fn token() -> Result<String, &'static str> {
     std::env::var("MADAR_CONTROL_TOKEN").ok().filter(|s| s.len() >= 32 && s.bytes().all(|b| b.is_ascii_alphanumeric())).ok_or("control_token_required")
 }
-struct State { child: Option<Child>, name: Option<String>, threads:u64, context:u64, gpu:u64 }
+struct State { child: Option<Child>, name: Option<String>, threads:u64, context:u64, gpu:u64, system:System }
 impl State {
     fn stop(&mut self) -> Result<(), &'static str> {
         if let Some(child) = self.child.as_mut() {
@@ -33,9 +35,13 @@ impl State {
             .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().map_err(|_|"launch_failed")?;
         self.child=Some(child); self.name=Some(name.to_owned()); Ok(())
     }
-    fn status(&self,key:&str)->Value {
+    fn status(&mut self,key:&str)->Value {
+        self.system.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
+        let process=self.child.as_ref().and_then(|c|self.system.process(Pid::from_u32(c.id())));
+        let memory=process.map(|p|p.memory());
+        let cpu=process.map(|p|p.cpu_usage());
         let ready=self.child.is_some() && reqwest::blocking::Client::builder().no_proxy().redirect(reqwest::redirect::Policy::none()).timeout(Duration::from_millis(700)).build().ok().and_then(|c|c.get("http://127.0.0.1:18081/health").bearer_auth(key).send().ok()).is_some_and(|r|r.status().is_success());
-        json!({"protocol":1,"model":self.name,"state":if ready {"ready"}else if self.child.is_some(){"starting"}else{"stopped"},"threads":self.threads,"context":self.context,"gpu":self.gpu})
+        json!({"protocol":1,"model":self.name,"state":if ready {"ready"}else if self.child.is_some(){"starting"}else{"stopped"},"threads":self.threads,"context":self.context,"gpu":self.gpu,"ram_bytes":memory,"cpu_percent":cpu})
     }
     fn handle(&mut self,v:Value,key:&str)->Result<Value,&'static str>{
         if v["token"].as_str()!=Some(key){return Err("unauthorized");}
@@ -47,10 +53,9 @@ impl State {
             Some("restart")=>{let name=self.name.clone().ok_or("no_active_model")?;self.stop()?;self.start(&name,key)?;},
             Some("settings")=>{
                 if self.child.is_some(){return Err("unload_first");}
-                let t=v["threads"].as_u64().filter(|n|(1..=32).contains(n)).ok_or("invalid_threads")?;
-                let c=v["context"].as_u64().filter(|n|(512..=8192).contains(n)).ok_or("invalid_context")?;
-                let g=v["gpu"].as_u64().filter(|n|*n<=64).ok_or("invalid_gpu")?;
-                self.threads=t;self.context=c;self.gpu=g;
+                let settings=Settings::parse(&v)?;
+                settings.save(&Settings::path())?;
+                self.threads=settings.threads;self.context=settings.context;self.gpu=settings.gpu;
             },
             _=>return Err("invalid_action")
         }
@@ -61,7 +66,8 @@ impl Drop for State {fn drop(&mut self){let _=self.stop();}}
 pub fn run()->Result<(), &'static str>{
     let key=token()?;
     let listener=TcpListener::bind(ADDRESS).map_err(|_|"supervisor_port_busy")?;
-    let mut state=State{child:None,name:None,threads:4,context:2048,gpu:0};
+    let settings=Settings::load(&Settings::path())?;
+    let mut state=State{child:None,name:None,threads:settings.threads,context:settings.context,gpu:settings.gpu,system:System::new()};
     for stream in listener.incoming(){
         let Ok(mut stream)=stream else{continue};
         let _=stream.set_read_timeout(Some(Duration::from_secs(2)));

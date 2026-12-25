@@ -7,3 +7,5 @@ CORE-USERS-008: retain built-in Django User model and admin; users app provides 
 Diagnostic chat uses existing staff auth and local Rust-controlled Ollama adapter; no model download or external service automatically.
 
 Use local GGUF and llama.cpp native runtime under Rust control; initial foreground launch, CPU baseline, no Ollama.
+
+CORE-RULE-004: Django only UI and user management/authentication/authorization. Rust owns all operational state and computation, including conversations.

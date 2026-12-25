@@ -23,3 +23,5 @@ CORE-CHAT-014: standalone /chat/ root landing; chat template and local static CS
 CORE-WORKSPACE-015: shared chat/base.html, web/knowledge/ and web/model_control/ standalone apps.
 
 CORE-MODEL-016: model_supervisor.rs owns child process; web/model_control/bridge.py uses Rust CLI control protocol.
+
+CORE-MODEL-017: model_settings.rs owns state/model-settings.json; sysinfo process telemetry in supervisor.
