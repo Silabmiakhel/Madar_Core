@@ -1,0 +1,26 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<h1>MADAR Core — System status</h1>
+<p>Read-only diagnostics. No training or inference is started.</p>
+<table>
+<thead><tr><th>Component</th><th>Status</th></tr></thead>
+<tbody><tr><td>MySQL</td><td id="mysql-status">Not checked</td></tr><tr><td>FAISS</td><td id="faiss-status">Not checked</td></tr><tr><td>Rust bridge</td><td id="bridge-status">Not checked</td></tr></tbody>
+</table>
+<p><button type="button" id="refresh-status">Check core status</button></p>
+<script>
+document.getElementById('refresh-status').addEventListener('click', async function () {
+    this.disabled = true;
+    const set = (id, value) => document.getElementById(id).textContent = value;
+    set('mysql-status', 'Checking'); set('faiss-status', 'Checking'); set('bridge-status', 'Checking');
+    try {
+        const response = await fetch("{% url 'core-status' %}", {credentials: 'same-origin', cache: 'no-store'});
+        const data = await response.json();
+        set('mysql-status', typeof data.mysql === 'boolean' ? (data.mysql ? 'Available' : 'Unavailable') : 'Unknown');
+        set('faiss-status', typeof data.faiss === 'boolean' ? (data.faiss ? 'Available' : 'Unavailable') : 'Unknown');
+        set('bridge-status', data.protocol === 1 ? 'Responding' : (data.status || 'Unavailable'));
+    } catch (_) {
+        set('mysql-status', 'Unknown'); set('faiss-status', 'Unknown'); set('bridge-status', 'Unavailable');
+    } finally { this.disabled = false; }
+});
+</script>
+{% endblock %}
