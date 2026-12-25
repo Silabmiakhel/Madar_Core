@@ -1,0 +1,26 @@
+import json
+import os
+import subprocess
+from pathlib import Path
+from django.conf import settings
+
+def ask_core(message):
+    root = settings.BASE_DIR.parent / 'model_core'
+    name = 'core_control.exe' if os.name == 'nt' else 'core_control'
+    executable = Path(os.getenv('MADAR_CORE_EXECUTABLE') or root / 'target' / 'release' / name)
+    if not executable.is_absolute():
+        executable = root / executable
+    try:
+        result = subprocess.run([str(executable), 'chat'], input=message,
+            encoding='utf-8', capture_output=True, cwd=root, timeout=100,
+            check=True, shell=False)
+        data = json.loads(result.stdout)
+        if not isinstance(data, dict) or data.get('protocol') != 1:
+            raise ValueError('protocol')
+        if isinstance(data.get('reply'), str) and data['reply'].strip():
+            return data['reply'], None
+        if data.get('error') == 'model_not_configured':
+            return None, 'Local model is not configured.'
+    except (OSError, subprocess.SubprocessError, ValueError):
+        pass
+    return None, 'Core or local model unavailable.'

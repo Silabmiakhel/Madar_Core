@@ -3,3 +3,5 @@
 Standalone Madar_Core; Rust computation; MySQL core and FAISS retained; Django management interface. Local CLI health bridge is initial implementation, not final inference architecture. Owner executes aggregate local acceptance tests; developer maintains implementation and records. documentation is sole root documentation directory. guide is mandatory living index.
 
 CORE-USERS-008: retain built-in Django User model and admin; users app provides management navigation, no duplicate tables.
+
+Diagnostic chat uses existing staff auth and local Rust-controlled Ollama adapter; no model download or external service automatically.

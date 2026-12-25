@@ -1,0 +1,11 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<h1>Model chat</h1>
+<p>Local model diagnostic chat. Knowledge-base grounding and conversation memory are not yet connected.</p>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% if reply %}<h2>Model response</h2><div style="white-space:pre-wrap;overflow-wrap:anywhere">{{ reply }}</div>{% endif %}
+<form method="post">{% csrf_token %}
+<label for="message">Message</label><p><textarea id="message" name="message" rows="5" maxlength="4000" required dir="auto" style="width:95%">{{ message }}</textarea></p>
+<button type="submit">Send</button>
+</form>
+{% endblock %}

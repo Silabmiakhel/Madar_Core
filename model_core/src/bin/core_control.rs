@@ -22,8 +22,21 @@ fn faiss_ok() -> bool {
 }
 
 fn main() {
+    if std::env::args().skip(1).collect::<Vec<_>>() == ["chat"] {
+        use std::io::Read;
+        let mut input = String::new();
+        let result = if std::io::stdin().take(16001).read_to_string(&mut input).is_ok() && input.len() <= 16000 {
+            madar_model_core::chat::respond(&input)
+        } else { Err("invalid_message") };
+        let output = match result {
+            Ok(reply) => serde_json::json!({"protocol":1,"reply":reply}),
+            Err(error) => serde_json::json!({"protocol":1,"error":error}),
+        };
+        println!("{}", output);
+        return;
+    }
     if std::env::args().skip(1).collect::<Vec<_>>() != ["health"] {
-        eprintln!("Usage: core_control health");
+        eprintln!("Usage: core_control health|chat");
         std::process::exit(2);
     }
     let db = database_ok();

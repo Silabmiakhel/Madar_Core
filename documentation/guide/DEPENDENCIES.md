@@ -7,3 +7,5 @@ OpenBLAS discovery: MADAR_OPENBLAS_ROOT override, valid vendored directory, then
 Dashboard -> users management -> Django auth User/Group/Permission -> existing MySQL auth tables.
 
 Local Django static serving: django.contrib.staticfiles with opt-in DJANGO_DEBUG=true and loopback runserver. Production debug remains false.
+
+Staff web chat -> Django bridge -> core_control chat stdin -> Rust chat -> loopback Ollama API. No KB grounding yet.

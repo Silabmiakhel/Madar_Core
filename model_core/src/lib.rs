@@ -4,3 +4,5 @@
 pub mod faiss;
 pub mod json;
 pub mod fast_aq_snapshot;
+
+pub mod chat;

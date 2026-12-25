@@ -9,3 +9,5 @@
 CORE-BUILD-005 build and test acceptance passed per CORE-VALIDATION-009; live health probes passed.
 
 - P1: production static deployment remains separate.
+
+- P0 CORE-CHAT-012: compile new dependencies, run chat tests, configure local model and validate real response. Add conversation history, KB grounding and settings UI before production use.

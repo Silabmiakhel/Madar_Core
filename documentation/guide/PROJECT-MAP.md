@@ -13,3 +13,5 @@
 - documentation/: architecture, rules, algorithms, functions, formulas, technologies, database, benchmarks, audits, development and guide.
 
 web/users/: user management app; built-in auth models and admin, permission-gated landing page.
+
+web/chat/ diagnostic web chat; model_core/src/chat.rs local model transport.
