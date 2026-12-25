@@ -17,3 +17,5 @@ web/users/: user management app; built-in auth models and admin, permission-gate
 web/chat/ diagnostic web chat; model_core/src/chat.rs local model transport.
 
 models/ local ignored GGUF weights; runtime/ local llama-server binaries; model_core/src/model_registry.rs inventory and launch.
+
+CORE-CHAT-014: standalone /chat/ root landing; chat template and local static CSS/JS under web/chat/.

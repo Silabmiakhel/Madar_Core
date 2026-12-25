@@ -1,18 +1,27 @@
-from django.contrib import admin
 from django.contrib.admin.views.decorators import staff_member_required
-from django.shortcuts import render
+from django.shortcuts import render, redirect
 from django.views.decorators.http import require_http_methods
 from .bridge import ask_core, list_models
 
 @staff_member_required
 @require_http_methods(['GET', 'POST'])
 def chat_page(request):
-    context = {**admin.site.each_context(request), 'title': 'Model chat', 'models': list_models()}
+    history = request.session.get('diagnostic_chat', [])
+    context = {'models': list_models(), 'history': history}
     if request.method == 'POST':
+        if request.POST.get('action') == 'clear':
+            request.session.pop('diagnostic_chat', None)
+            return redirect('model-chat')
         message = request.POST.get('message', '').strip()
         context['message'] = message[:4000]
         if not message or len(message) > 4000:
             context['error'] = 'Enter a message of 1–4000 characters.'
         else:
-            context['reply'], context['error'] = ask_core(message)
+            reply, error = ask_core(message)
+            if error:
+                context['error'] = error
+            else:
+                history = (history + [{'prompt': message, 'reply': reply[:32768]}])[-20:]
+                request.session['diagnostic_chat'] = history
+                context.update(history=history, message='')
     return render(request, 'chat/index.html', context)

@@ -1,14 +1,17 @@
-{% extends "admin/base_site.html" %}
-{% block content %}
-<h1>Model chat</h1>
-<h2>Local GGUF inventory</h2>
-<ul>{% for model in models %}<li>{{ model.name }} — {{ model.bytes|filesizeformat }}</li>{% empty %}<li>No models reported by core.</li>{% endfor %}</ul>
-<p>Active model is selected by the core serve-model command.</p>
-<p>Local model diagnostic chat. Knowledge-base grounding and conversation memory are not yet connected.</p>
-{% if error %}<p role="alert">{{ error }}</p>{% endif %}
-{% if reply %}<h2>Model response</h2><div style="white-space:pre-wrap;overflow-wrap:anywhere">{{ reply }}</div>{% endif %}
-<form method="post">{% csrf_token %}
-<label for="message">Message</label><p><textarea id="message" name="message" rows="5" maxlength="4000" required dir="auto" style="width:95%">{{ message }}</textarea></p>
-<button type="submit">Send</button>
-</form>
-{% endblock %}
+{% load static %}
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MADAR | Chat</title><link rel="stylesheet" href="{% static 'chat/chat.css' %}"><script src="{% static 'chat/chat.js' %}" defer></script></head>
+<body><div class="shell">
+<aside><div class="brand"><span class="logo">M</span><div>MADAR<small>Intelligence workspace</small></div></div>
+<form method="post">{% csrf_token %}<button class="new" name="action" value="clear">＋ New chat</button></form>
+<h2>LOCAL MODELS</h2>
+{% for model in models %}<div class="model"><span class="dot"></span><div>{{ model.name }}<small>{{ model.bytes|filesizeformat }}</small></div></div>{% empty %}<p class="muted">No models reported.</p>{% endfor %}
+<div class="sidebottom"><a href="{% url 'core-dashboard' %}">⚙ Core administration</a><small>{{ request.user.get_username }}</small></div></aside>
+<main><header><div><strong>Model workspace</strong><small>Rust core · Local inference</small></div><span class="tag">Diagnostic mode</span></header>
+<section class="conversation" id="conversation" aria-label="Conversation">
+{% if not history %}<div class="welcome"><span class="hero">M</span><h1>How can I help you?</h1><p>Start a conversation with your local model.</p><div class="suggestions"><button type="button" data-prompt="Explain how artificial intelligence works.">Explore a concept</button><button type="button" data-prompt="Help me write a simple Rust function.">Write some code</button><button type="button" data-prompt="سلام، خودت را معرفی کن.">گفتگو به فارسی</button></div></div>{% endif %}
+{% for turn in history %}<article class="turn user"><div class="bubble" dir="auto">{{ turn.prompt }}</div></article><article class="turn assistant"><span class="avatar">M</span><div class="answer"><strong>MADAR · Model</strong><div dir="auto">{{ turn.reply }}</div></div></article>{% endfor %}
+</section>
+<footer>{% if error %}<p role="alert" class="error">{{ error }}</p>{% endif %}
+<form method="post" id="composer" class="composer">{% csrf_token %}<label class="sr" for="message">Message</label><textarea id="message" name="message" rows="2" maxlength="4000" required dir="auto" placeholder="Message MADAR…">{{ message }}</textarea><button id="send" type="submit" aria-label="Send message">↑</button></form>
+<p id="notice" aria-live="polite">Local diagnostic chat · Previous messages are displayed, not sent as model context.</p></footer></main></div></body></html>
