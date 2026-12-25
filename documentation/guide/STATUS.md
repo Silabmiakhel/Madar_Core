@@ -39,3 +39,5 @@ CORE-KB-028: upload registration implemented; compile/runtime pending; no extrac
 CORE-KB-029: baseline worker implemented, not compiled or run; PDF and semantic embedding pending.
 
 CORE-KB-030: first integrity increment committed; compile/test pending.
+
+CORE-KB-030 revision: implementation and isolated live test committed; execution pending.

@@ -157,10 +157,10 @@ pub struct SearchHit {
 }
 
 struct ResidentGlobalIndex{
-    epoch:u64,count:usize,store:Arc<FaissStore>,
+    epoch:u64,db_revision:u64,count:usize,store:Arc<FaissStore>,
 }
 impl ResidentGlobalIndex{
-    fn matches(&self,epoch:u64,count:usize)->bool{self.epoch==epoch&&self.count==count}
+    fn matches(&self,epoch:u64,db_revision:u64,count:usize)->bool{self.epoch==epoch&&self.db_revision==db_revision&&self.count==count}
 }
 pub struct Pipeline {
     global_cache:Mutex<Option<ResidentGlobalIndex>>,
@@ -410,6 +410,7 @@ impl Pipeline {
     }
 
     fn build_resident_index(&self)->Result<ResidentGlobalIndex,String>{
+        let db_revision=self.db.knowledge_revision()?;
         let s=self.settings.read().unwrap().clone();
         self.db.validate_vector_identity(&s.embedding_model_id,&s.embedding_version)?;
         let vectors=self.db.get_vectors(None)?;
@@ -429,20 +430,22 @@ impl Pipeline {
         let path=self.global_index();
         store.save(&path)?;store.save_sidecars(&path)?;
         std::fs::write(self.indexes_dir().join("global.count"),format!("{}\n",ids.len())).map_err(|e|e.to_string())?;
-        Ok(ResidentGlobalIndex{epoch:crate::mysql::retrieval_epoch(),count:ids.len(),store:Arc::new(store)})
+        if self.db.knowledge_revision()?!=db_revision{return Err("knowledge changed during rebuild".into());}
+        Ok(ResidentGlobalIndex{db_revision,epoch:crate::mysql::retrieval_epoch(),count:ids.len(),store:Arc::new(store)})
     }
 
     // Caller holds the retrieval read fence throughout search and hydration.
     pub(crate) fn ensure_global_index(&self)->Result<Arc<FaissStore>,String>{
         let epoch=crate::mysql::retrieval_epoch();
+        let db_revision=self.db.knowledge_revision()?;
         let count=self.db.active_vector_count()?;
         let mut cache=self.global_cache.lock().map_err(|_|"global cache poisoned")?;
         if let Some(resident)=cache.as_ref(){
-            if resident.matches(epoch,count){return Ok(Arc::clone(&resident.store));}
+            if resident.matches(epoch,db_revision,count)&&self.db.knowledge_revision()?==db_revision{return Ok(Arc::clone(&resident.store));}
         }
         *cache=None;
         let resident=self.build_resident_index()?;
-        if resident.count!=count{return Err("vector count changed during rebuild".into());}
+        if resident.db_revision!=db_revision || self.db.knowledge_revision()?!=db_revision || resident.count!=count{return Err("vector count changed during rebuild".into());}
         let store=Arc::clone(&resident.store);*cache=Some(resident);Ok(store)
     }
 
@@ -618,8 +621,8 @@ fn opt14_2_hybrid_score_and_method_routing(){
 fn opt14_3_global_cache_invalidation_and_hybrid_fusion(){
     let mut index=FaissStore::new(2).unwrap();
     index.add(&[1.0,0.0],&["a".into()]).unwrap();
-    let resident=ResidentGlobalIndex{epoch:7,count:1,store:Arc::new(index)};
-    assert!(resident.matches(7,1));assert!(!resident.matches(8,1));assert!(!resident.matches(7,2));
+    let resident=ResidentGlobalIndex{epoch:7,db_revision:9,count:1,store:Arc::new(index)};
+    assert!(resident.matches(7,9,1));assert!(!resident.matches(8,9,1));assert!(!resident.matches(7,9,2));
     assert_eq!(resident.store.search(&[1.0,0.0],200).unwrap()[0].0,"a");
     assert_eq!(crate::retrieval::fuse_rrf_ppm(Some(1),Some(1)).unwrap(),1_000_000);
 }
@@ -711,5 +714,39 @@ fn opt15_3_live_embedding_transition_cycle(){
         drop(guard);
         println!("[PASS] OPT15.3 128 -> 1024 embedding transition, persistent pending state, cache and hybrid search");
         println!("[CLEANUP PASS] temporary resource directory removed");
+    });
+}
+
+#[test]
+#[ignore = "Requires live MySQL CREATE/DROP DATABASE privileges; run alone"]
+fn core_kb_030_live_revision_same_count(){
+    crate::mysql::with_opt15_3_isolated_database(|db|{
+        db.init_schema().unwrap();
+        let root=std::env::temp_dir().join(format!("madar-revision-{}",simple_uuid()));
+        struct Cleanup(PathBuf);
+        impl Drop for Cleanup{fn drop(&mut self){let _=std::fs::remove_dir_all(&self.0);}}
+        let _cleanup=Cleanup(root.clone());
+        let pipe=Pipeline::new(db.clone(),root).unwrap();
+        let settings=pipe.settings.read().unwrap().clone();
+        let book=simple_uuid();
+        db.insert_book(&Book{id:book.clone(),title:"revision fixture".into(),is_active:true,original_filename:None,author:None,language:None,subject:None,edition:None,category:None,file_type:None,file_size:None,total_pages:0,total_chunks:0,total_vectors:0,embedding_model:None,embedding_version:None,index_file:None,status:"uploaded".into(),error_message:None}).unwrap();
+        let insert=|id:&str,v:[f32;2]|{
+            db.insert_chunk_with_vector(&crate::mysql::ChunkInsert{id:id.into(),book_id:book.clone(),chapter_id:None,section_id:None,chunk_index:0,page_number:None,chapter:None,heading:None,text:"revision fixture evidence".into(),token_count:3,vector:crate::embedding::vector_to_bytes(&v),dim:2,model_id:Some(settings.embedding_model_id.clone()),model_version:Some(settings.embedding_version.clone())}).unwrap();
+            db.update_book_status(&book,"indexed",1,1,None,None,true).unwrap();
+        };
+        let first=simple_uuid();insert(&first,[1.0,0.0]);
+        let old=pipe.ensure_global_index().unwrap();
+        let revision=db.knowledge_revision().unwrap();
+        let count=db.active_vector_count().unwrap();
+        assert_eq!(old.search(&[1.0,0.0],1).unwrap()[0].0,first);
+        db.clear_book_chunks(&book).unwrap();
+        let second=simple_uuid();insert(&second,[0.0,1.0]);
+        assert_eq!(db.active_vector_count().unwrap(),count);
+        assert!(db.knowledge_revision().unwrap()>revision);
+        // Simulate unchanged local epoch by aligning the cached epoch only.
+        pipe.global_cache.lock().unwrap().as_mut().unwrap().epoch=crate::mysql::retrieval_epoch();
+        let new=pipe.ensure_global_index().unwrap();
+        assert!(!Arc::ptr_eq(&old,&new));
+        assert_eq!(new.search(&[0.0,1.0],1).unwrap()[0],(second,0.0));
     });
 }

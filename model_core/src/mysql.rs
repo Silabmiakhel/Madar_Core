@@ -306,7 +306,17 @@ pub struct Mysql {
     pool: Pool,
 }
 
+fn bump_knowledge_revision_tx(tx:&mut mysql::Transaction<'_>)->Result<(),String>{
+    let raw:Option<String>=tx.query_first("SELECT `value` FROM knowledge_settings WHERE `key`='kb.revision' FOR UPDATE").map_err(|e|e.to_string())?;
+    let value=raw.ok_or("missing kb.revision")?.parse::<u64>().map_err(|_|"invalid kb.revision")?;
+    value.checked_add(1).ok_or("knowledge revision exhausted")?;
+    tx.query_drop("UPDATE knowledge_settings SET `value`=CAST(`value` AS UNSIGNED)+1 WHERE `key`='kb.revision'").map_err(|e|e.to_string())?;
+    Ok(())
+}
 impl Mysql {
+    pub fn knowledge_revision(&self)->Result<u64,String>{
+        self.get_setting("kb.revision")?.ok_or("missing kb.revision")?.parse::<u64>().map_err(|_|"invalid kb.revision".into())
+    }
     pub fn new() -> Result<Self, String> {
         let url = db_config_from_env()?;
         let opts = mysql::Opts::from_url(&url).map_err(|e| format!("mysql opts: {}", e))?;
@@ -325,6 +335,7 @@ impl Mysql {
             }
             conn.exec_drop(stmt, ()).map_err(|e| format!("schema: {}", e))?;
         }
+        conn.query_drop("INSERT IGNORE INTO knowledge_settings (`key`,`value`) VALUES ('kb.revision','0')").map_err(|e|e.to_string())?;
         migrate_skill_lifecycle(&mut conn)?;
         let fulltext:Option<u64>=conn.query_first("SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='knowledge_chunks' AND INDEX_NAME='idx_knowledge_chunks_fulltext'").map_err(|e|e.to_string())?;
         if fulltext==Some(0){
@@ -466,6 +477,7 @@ impl Mysql {
 
     // ---------- settings ----------
     pub fn set_setting(&self, key: &str, value: &str) -> Result<(), String> {
+        if key.eq_ignore_ascii_case("kb.revision"){return Err("reserved knowledge revision".into());}
         let mut conn = self.conn()?;
         conn.exec_drop(
             "INSERT INTO knowledge_settings (`key`, `value`) VALUES (?, ?)
@@ -526,6 +538,7 @@ impl Mysql {
                 tx.exec_drop("UPDATE knowledge_books SET is_active=?, updated_at=CURRENT_TIMESTAMP WHERE id=?", (active,id)).map_err(|e| e.to_string())?;
             }
         }
+        bump_knowledge_revision_tx(&mut tx)?;
         tx.commit().map_err(|e| e.to_string())?;
         Ok(old.is_some())
     }
@@ -569,7 +582,8 @@ impl Mysql {
     ) -> Result<(), String> {
         let _retrieval_write=retrieval_write_fence()?;
         let mut conn = self.conn()?;
-        conn.exec_drop(
+        let mut tx=conn.start_transaction(mysql::TxOpts::default()).map_err(|e|e.to_string())?;
+        tx.exec_drop(
             "UPDATE knowledge_books
              SET status = ?, total_chunks = ?, total_vectors = ?,
                  index_file = COALESCE(?, index_file), error_message = ?,
@@ -578,7 +592,9 @@ impl Mysql {
              WHERE id = ?",
             (status, chunks, vectors, index_file, error, indexed, id),
         )
-        .map_err(|e| format!("update_book_status: {}", e))
+        .map_err(|e| format!("update_book_status: {}", e))?;
+        bump_knowledge_revision_tx(&mut tx)?;
+        tx.commit().map_err(|e|e.to_string())
     }
 
     pub fn delete_book(&self, id: &str) -> Result<(), String> {
@@ -590,6 +606,7 @@ impl Mysql {
         if let Some(book)=canonical {invalidate_book_skills_tx(&mut tx,&book)?;}
         tx.exec_drop("DELETE FROM knowledge_books WHERE id = ?", (id,))
             .map_err(|e| format!("delete_book: {}", e))?;
+        bump_knowledge_revision_tx(&mut tx)?;
         tx.commit().map_err(|e|e.to_string())
     }
 }
@@ -616,8 +633,9 @@ impl Mysql {
     pub fn insert_chunk_with_vector(&self, c: &ChunkInsert) -> Result<(), String> {
         let _retrieval_write=retrieval_write_fence()?;
         let mut conn = self.conn()?;
+        let mut tx=conn.start_transaction(mysql::TxOpts::default()).map_err(|e|e.to_string())?;
         let vector_id = c.id.clone(); // reuse chunk id as vector id
-        conn.exec_drop(
+        tx.exec_drop(
             "INSERT INTO knowledge_chunks
              (id, book_id, chapter_id, section_id, chunk_index, page_number, chapter,
               heading, text, token_count)
@@ -628,7 +646,7 @@ impl Mysql {
             ),
         )
         .map_err(|e| format!("insert_chunk: {}", e))?;
-        conn.exec_drop(
+        tx.exec_drop(
             "INSERT INTO knowledge_vectors
              (id, chunk_id, vector, dim, dtype, model_id, model_version)
              VALUES (?,?,?,?,'float32',?,?)",
@@ -637,14 +655,15 @@ impl Mysql {
             ),
         )
         .map_err(|e| format!("insert_vector: {}", e))?;
-        conn.exec_drop(
+        tx.exec_drop(
             "UPDATE knowledge_books SET total_chunks = total_chunks + 1,
                  total_vectors = total_vectors + 1, updated_at = CURRENT_TIMESTAMP
              WHERE id = ?",
             (&c.book_id,),
         )
         .map_err(|e| format!("update_book_counts: {}", e))?;
-        Ok(())
+        bump_knowledge_revision_tx(&mut tx)?;
+        tx.commit().map_err(|e|e.to_string())
     }
 
     // ---------- logs ----------
@@ -756,6 +775,7 @@ impl Mysql {
             (book_id,),
         )
         .map_err(|e| format!("reset_book_counts: {}", e))?;
+        bump_knowledge_revision_tx(&mut tx)?;
         tx.commit().map_err(|e|e.to_string())
     }
 
@@ -817,6 +837,7 @@ impl Mysql {
              embedding_version = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
             (hash, model, version, id),
         ).map_err(|e| format!("set_content_hash: {}", e))?;
+        bump_knowledge_revision_tx(&mut tx)?;
         tx.commit().map_err(|e|e.to_string())
     }
 

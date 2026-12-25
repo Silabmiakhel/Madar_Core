@@ -45,3 +45,5 @@ CORE-KB-027: core_control kb-list and explicit kb-init --confirm; web/knowledge/
 CORE-KB-028: kb_ingestion.rs and kb-upload CLI register original resources; Django relays bytes.
 
 CORE-KB-029: kb_worker.rs foreground baseline ingestion, existing pipeline/document reused.
+
+CORE-ARCH-030: mysql.rs transaction revision -> pipeline.rs resident FAISS invalidation.

@@ -51,3 +51,5 @@ Owner validation at 88c1b4d: cargo check --all-targets exit 0, finished in 7.99s
 - CORE-KB-029: validate worker, isolate PDF parser, reconcile failed partial artifacts, enforce indexed-only retrieval and cross-process consistency before answer release; add model embedding and settings UI.
 
 - CORE-KB-030: validate live fixtures with indexed_at and embedding metadata; complete cross-process cache invalidation, atomic publication, PDF isolation, semantic embeddings and settings UI before grounded release.
+
+- CORE-ARCH-030: run all-target check and isolated revision test; cross-process read fence through hydration and atomic disk publication still pending.
