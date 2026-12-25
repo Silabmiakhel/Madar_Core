@@ -35,3 +35,5 @@ CORE-BUILD-005 build and test acceptance passed per CORE-VALIDATION-009; live he
 - P0: audit and migrate deputy-labelled Rust modules and interfaces to core learning; preserve database identifiers until verified migration, integrate inactive capabilities and compile.
 
 - CORE-IDENTITY-023: verify all-target compilation and remaining legacy identifiers; no destructive database migration.
+
+- P0 CORE-KB-024: verify integrated Rust compilation before schema initialization or ingestion. Implement canonical KB control and evidence release gate before autonomous experiments.
