@@ -1,0 +1,32 @@
+//! CORE-FN-001: bounded read-only local management command.
+use madar_model_core::faiss::FaissStore;
+use mysql::{OptsBuilder, Pool, prelude::Queryable};
+
+fn database_ok() -> bool {
+    let Ok(password) = std::env::var("MADAR_DB_PASSWORD") else { return false; };
+    if password.is_empty() { return false; }
+    let Ok(port) = std::env::var("MADAR_DB_PORT").unwrap_or_else(|_| "3306".into()).parse::<u16>() else { return false; };
+    let opts = OptsBuilder::default()
+        .ip_or_hostname(Some(std::env::var("MADAR_DB_HOST").unwrap_or_else(|_| "127.0.0.1".into())))
+        .tcp_port(port)
+        .user(Some(std::env::var("MADAR_DB_USER").unwrap_or_else(|_| "core_app".into())))
+        .pass(Some(password))
+        .db_name(Some(std::env::var("MADAR_DB_NAME").unwrap_or_else(|_| "core".into())));
+    Pool::new(opts).and_then(|pool| pool.get_conn()).and_then(|mut conn| conn.query_first::<u8, _>("SELECT 1")).map(|v| v == Some(1)).unwrap_or(false)
+}
+
+fn faiss_ok() -> bool {
+    let Ok(mut index) = FaissStore::new(2) else { return false; };
+    if index.add(&[1.0, 2.0], &["probe".into()]).is_err() { return false; }
+    index.search(&[1.0, 2.0], 1).map(|v| v.len() == 1 && v[0].0 == "probe" && v[0].1 == 0.0).unwrap_or(false)
+}
+
+fn main() {
+    if std::env::args().skip(1).collect::<Vec<_>>() != ["health"] {
+        eprintln!("Usage: core_control health");
+        std::process::exit(2);
+    }
+    let db = database_ok();
+    let faiss = faiss_ok();
+    println!("{{\"protocol\":1,\"mysql\":{},\"faiss\":{}}}", db, faiss);
+}
