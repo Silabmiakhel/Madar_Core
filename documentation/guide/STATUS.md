@@ -31,3 +31,5 @@ CORE-IDENTITY-023 physical module move committed; compilation pending.
 CORE-KB-026: owner check exit 101, 9 test compile errors; targeted fixes committed, recheck pending.
 
 Owner validation at 88c1b4d: cargo check --all-targets exit 0, finished in 7.99s; lib test reported 5 warnings (1 duplicate). Test execution and runtime KB integration remain pending.
+
+CORE-KB-027: registry bridge implemented; schema initialization not executed; compile and runtime verification pending.

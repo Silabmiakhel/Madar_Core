@@ -23,6 +23,25 @@ fn faiss_ok() -> bool {
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args == ["kb-list"] {
+        let result = madar_model_core::mysql::Mysql::new().and_then(|db| db.list_books());
+        let output = match result {
+            Ok(books) => serde_json::json!({"protocol":1,"books":books.into_iter().map(|b| serde_json::json!({
+                "id":b.id,"title":b.title,"filename":b.original_filename,"active":b.is_active,
+                "status":b.status,"chunks":b.total_chunks,"vectors":b.total_vectors
+            })).collect::<Vec<_>>()}),
+            Err(_) => serde_json::json!({"protocol":1,"error":"kb_registry_unavailable"}),
+        };
+        println!("{}",output);
+        return;
+    }
+    if args == ["kb-init", "--confirm"] {
+        match madar_model_core::mysql::Mysql::new().and_then(|db| db.init_schema()) {
+            Ok(()) => println!("{}",serde_json::json!({"protocol":1,"initialized":true})),
+            Err(_) => { eprintln!("KB schema initialization failed; inspect database before retrying."); std::process::exit(1); }
+        }
+        return;
+    }
     if args == ["conversation"] {
         use std::io::Read;
         let mut input=String::new();
