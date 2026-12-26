@@ -19,3 +19,33 @@ def upload(file):
 
 def book_control(action, book_id):
     return invoke('kb-control', action, book_id, timeout=90)
+
+
+def get_kb_embedding_settings():
+    """Read current Rust-owned settings; callers must enforce staff access."""
+    data = invoke('kb-settings', 'get')
+    if 'error' in data:
+        return data
+    if (data.get('status') == 'ok' and isinstance(data.get('settings'), dict)
+            and isinstance(data.get('reindex_required'), bool)):
+        return data
+    return {'error': 'invalid_kb_settings_response'}
+
+
+def save_kb_embedding_settings(payload, confirm_stopped=False):
+    """Offline save only. Caller must enforce staff, CSRF and actual service stop."""
+    if confirm_stopped is not True:
+        return {'error': 'stop_confirmation_required'}
+    keys = {'embedding_model', 'embedding_model_id', 'embedding_version', 'embedding_model_path'}
+    if not isinstance(payload, dict) or set(payload) != keys:
+        return {'error': 'invalid_kb_settings'}
+    if any(not isinstance(payload[key], str) for key in keys - {'embedding_model_path'}):
+        return {'error': 'invalid_kb_settings'}
+    if payload['embedding_model_path'] is not None and not isinstance(payload['embedding_model_path'], str):
+        return {'error': 'invalid_kb_settings'}
+    data = invoke('kb-settings', 'save', '--confirm-stopped', payload=payload, timeout=60)
+    if 'error' in data:
+        return data
+    if data.get('status') == 'ok' and isinstance(data.get('reindex_required'), bool):
+        return data
+    return {'error': 'invalid_kb_settings_response'}

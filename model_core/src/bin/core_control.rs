@@ -41,6 +41,10 @@ fn main() {
         });
         return;
     }
+    if args == ["kb-settings", "get"] {
+        println!("{}", get_kb_embedding_settings().unwrap_or_else(|_| serde_json::json!({"protocol":1,"error":"kb_settings_unavailable"})));
+        return;
+    }
     if args == ["kb-settings", "save", "--confirm-stopped"] {
         use std::io::Read;
         let mut input = String::new();
@@ -226,4 +230,23 @@ fn save_kb_embedding_settings(input: &str) -> Result<serde_json::Value, String> 
     settings.embedding_model_path = path;
     let pending = pipeline.apply_settings_offline(settings)?;
     Ok(serde_json::json!({"protocol":1,"status":"ok","reindex_required":pending,"runtime_supported":baseline}))
+}
+
+// Read-only status; do not construct a Pipeline or create resource directories.
+fn get_kb_embedding_settings() -> Result<serde_json::Value, String> {
+    use madar_model_core::{mysql::Mysql, pipeline::KBSettings};
+    let db = Mysql::new()?;
+    // Check database access before loading defaults.
+    let marker = db.get_setting("embedding_reindex_pending")?.unwrap_or_else(|| "[]".into());
+    let pending: Vec<String> = serde_json::from_str(&marker).map_err(|_| "invalid_reindex_marker")?;
+    let books = db.list_books()?;
+    let reindex_required = pending.iter().any(|id| books.iter().any(|book| &book.id == id));
+    let settings = KBSettings::load(&db);
+    let runtime_supported = settings.embedding_model == "local-hash-embed"
+        && settings.embedding_model_id == "local-blake2b-128"
+        && settings.embedding_version == "1.0"
+        && settings.embedding_model_path.is_none();
+    let settings: serde_json::Value = serde_json::from_str(&settings.to_json()).map_err(|_| "invalid_settings")?;
+    Ok(serde_json::json!({"protocol":1,"status":"ok","settings":settings,
+        "reindex_required":reindex_required,"runtime_supported":runtime_supported}))
 }
