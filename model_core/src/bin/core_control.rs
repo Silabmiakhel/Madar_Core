@@ -41,6 +41,21 @@ fn main() {
         });
         return;
     }
+    if args == ["kb-settings", "save", "--confirm-stopped"] {
+        use std::io::Read;
+        let mut input = String::new();
+        let result = if std::io::stdin().take(8193).read_to_string(&mut input).is_ok() && input.len() <= 8192 {
+            save_kb_embedding_settings(&input)
+        } else { Err("invalid_request".into()) };
+        match result {
+            Ok(output) => println!("{}", output),
+            Err(_) => {
+                println!("{}", serde_json::json!({"protocol":1,"error":"kb_settings_failed"}));
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
     if args == ["kb-list"] {
         let result = madar_model_core::mysql::Mysql::new().and_then(|db| db.list_books());
         let output = match result {
@@ -174,4 +189,41 @@ fn book_control(action: &str, id: &str) -> Result<(), String> {
     })();
     for ext in ["index", "dim", "kind", "ids"] { let _ = fs::remove_file(temp.with_extension(ext)); }
     result
+}
+
+// Offline administrative command; external embedding runtime is not yet supported.
+fn save_kb_embedding_settings(input: &str) -> Result<serde_json::Value, String> {
+    use madar_model_core::{mysql::Mysql, pipeline::Pipeline};
+    let request: serde_json::Value = serde_json::from_str(input).map_err(|_| "invalid_request")?;
+    let obj = request.as_object().ok_or("invalid_request")?;
+    if obj.keys().any(|k| !matches!(k.as_str(), "embedding_model" | "embedding_model_id" | "embedding_version" | "embedding_model_path")) {
+        return Err("invalid_request".into());
+    }
+    let identity = |key: &str| -> Result<String, String> {
+        let value = obj.get(key).and_then(|v| v.as_str()).ok_or("invalid_identity")?;
+        if value.trim().is_empty() || value.len() > 128 || value.chars().any(char::is_control) {
+            return Err("invalid_identity".into());
+        }
+        Ok(value.to_owned())
+    };
+    let model = identity("embedding_model")?;
+    let id = identity("embedding_model_id")?;
+    let version = identity("embedding_version")?;
+    let path = match obj.get("embedding_model_path") {
+        Some(serde_json::Value::Null) => None,
+        Some(serde_json::Value::String(p)) if !p.trim().is_empty() && p.len() <= 4096 && !p.chars().any(char::is_control) => Some(p.clone()),
+        _ => return Err("invalid_path".into()),
+    };
+    let baseline = model == "local-hash-embed" && id == "local-blake2b-128" && version == "1.0" && path.is_none();
+    if !baseline && path.is_none() { return Err("external_embedding_path_required".into()); }
+    let db = std::sync::Arc::new(Mysql::new()?);
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let pipeline = Pipeline::new(db, root)?;
+    let mut settings = pipeline.settings.read().map_err(|_| "settings poisoned")?.clone();
+    settings.embedding_model = model;
+    settings.embedding_model_id = id;
+    settings.embedding_version = version;
+    settings.embedding_model_path = path;
+    let pending = pipeline.apply_settings_offline(settings)?;
+    Ok(serde_json::json!({"protocol":1,"status":"ok","reindex_required":pending,"runtime_supported":baseline}))
 }

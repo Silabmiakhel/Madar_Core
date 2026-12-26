@@ -197,7 +197,12 @@ impl Pipeline {
         Ok(pending.into_iter().filter(|id|existing.iter().any(|b|&b.id==id)).collect())
     }
     pub(crate) fn reindex_required(&self)->Result<bool,String>{Ok(!self.pending_books()?.is_empty())}
-    pub(crate) fn apply_settings(&self,s:KBSettings)->Result<bool,String>{
+    /// Caller must stop all other MADAR processes before changing settings.
+    pub fn apply_settings_offline(&self, s: KBSettings) -> Result<bool, String> {
+        let _transition = self.embedding_transition.write().map_err(|_| "embedding transition poisoned")?;
+        self.apply_settings(s)
+    }
+    fn apply_settings(&self,s:KBSettings)->Result<bool,String>{
         let old=self.settings.read().map_err(|_|"settings poisoned")?.clone();
         let changed=old.embedding_model!=s.embedding_model||old.embedding_model_path!=s.embedding_model_path||old.embedding_model_id!=s.embedding_model_id||old.embedding_version!=s.embedding_version;
         let mut pending=self.pending_books()?;

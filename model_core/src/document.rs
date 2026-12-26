@@ -131,7 +131,7 @@ fn extract_docx(path: &Path) -> Result<Vec<ExtractedPage>, String> {
     let mut archive = zip::ZipArchive::new(file).map_err(|e| format!("DOCX zip: {}", e))?;
     let mut xml = String::new();
     {
-        let mut entry = archive.by_name("word/document.xml")
+        let entry = archive.by_name("word/document.xml")
             .map_err(|e| format!("DOCX missing word/document.xml: {}", e))?;
         const MAX_XML:u64=16*1024*1024;
         if entry.size()>MAX_XML{return Err("DOCX XML exceeds budget".into());}
