@@ -1,9 +1,11 @@
 import re
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from uuid import uuid4
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 
 
@@ -129,3 +131,80 @@ class CoreSettingsTests(TestCase):
                                           'confirm_stopped': 'yes'}, follow=True)
         self.assertContains(response, 'Embedding settings saved.')
         save.assert_called_once_with({**self.payload, 'embedding_model_path': None}, confirm_stopped=True)
+
+
+class BackupRestoreTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user('backup_operator',
+                                                        is_staff=True, is_superuser=True)
+        self.client.force_login(self.user)
+        self.url = reverse('knowledge-base') + '?tab=vectors'
+        self.tmp = TemporaryDirectory()
+        self.backup_root = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_requires_superuser(self):
+        self.user.is_superuser = False
+        self.user.save()
+        self.assertEqual(
+            self.client.post(self.url, {'action': 'export_backup'}).status_code, 403)
+        self.assertEqual(
+            self.client.post(self.url, {'action': 'restore_backup',
+                                       'backup_name': 'kb.json'}).status_code, 403)
+
+    @patch('knowledge.views.export_kb_backup',
+          return_value={'status': 'ok', 'sha256': 'abc', 'indexes_cleared': 0})
+    def test_export_backup(self, export):
+        with patch('knowledge.views.BACKUP_DIR', new=self.backup_root):
+            response = self.client.post(self.url, {'action': 'export_backup'})
+        self.assertRedirects(response, self.url, fetch_redirect_response=False)
+        export.assert_called_once()
+        called_path = export.call_args[0][0]
+        self.assertTrue(called_path.startswith(str(self.backup_root)))
+        self.assertTrue(called_path.endswith('.json'))
+
+    def test_restore_path_traversal_rejected(self):
+        # Directory components must never escape the backups directory.
+        self.assertEqual(
+            self.client.post(self.url, {'action': 'restore_backup',
+                                        'backup_name': '../../etc/passwd'}).status_code, 400)
+        # Missing file (even a bare name) must be rejected, not looked up.
+        self.assertEqual(
+            self.client.post(self.url, {'action': 'restore_backup',
+                                        'backup_name': 'kb-missing.json'}).status_code, 400)
+        # Non-.json files are not accepted.
+        self.assertEqual(
+            self.client.post(self.url, {'action': 'restore_backup',
+                                        'backup_name': 'notes.txt'}).status_code, 400)
+
+    @patch('knowledge.views.restore_kb_backup',
+          return_value={'status': 'ok', 'indexes_cleared': 3})
+    @patch('knowledge.views._resolve_backup', return_value=Path('/tmp/fake-kb.json'))
+    def test_restore_backup(self, resolve, restore):
+        response = self.client.post(self.url, {'action': 'restore_backup',
+                                               'backup_name': 'kb-x.json'})
+        self.assertRedirects(response, self.url, fetch_redirect_response=False)
+        resolve.assert_called_once_with('kb-x.json')
+        restore.assert_called_once_with('/tmp/fake-kb.json')
+
+    @patch('knowledge.views.export_kb_backup',
+          return_value={'status': 'ok', 'sha256': 'abc', 'indexes_cleared': 0})
+    def test_csrf_protection(self, export):
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.user)
+        page = client.get(self.url)
+        self.assertEqual(page.status_code, 200)
+        match = re.search(r'name="csrfmiddlewaretoken" value="([A-Za-z0-9]+)"',
+                          page.content.decode(page.charset))
+        self.assertIsNotNone(match, 'Backup form must contain a CSRF token')
+        token = match.group(1)
+        with patch('knowledge.views.BACKUP_DIR', new=self.backup_root):
+            self.assertEqual(
+                client.post(self.url, {'action': 'export_backup'}).status_code, 403)
+            export.assert_not_called()
+            response = client.post(self.url, {'action': 'export_backup',
+                                              'csrfmiddlewaretoken': token}, follow=True)
+        self.assertContains(response, 'Knowledge backup written')
+        export.assert_called_once()

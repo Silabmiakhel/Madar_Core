@@ -32,6 +32,19 @@ def get_kb_embedding_settings():
     return {'error': 'invalid_kb_settings_response'}
 
 
+def export_kb_backup(file_path):
+    """Write a logical KB backup (vectors + graphs) to the given absolute path."""
+    return invoke('kb-backup-export', file_path, timeout=120)
+
+
+def restore_kb_backup(file_path):
+    """Restore a logical KB backup; caller must enforce superuser + CSRF.
+
+    The path must already be validated against the backups directory (see
+    views.py) before reaching core_control, which requires --confirm."""
+    return invoke('kb-backup-restore', file_path, '--confirm', timeout=120)
+
+
 def save_kb_embedding_settings(payload, confirm_stopped=False):
     """Offline save only. Caller must enforce staff, CSRF and actual service stop."""
     if confirm_stopped is not True:

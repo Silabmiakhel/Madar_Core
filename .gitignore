@@ -16,3 +16,6 @@ __pycache__/
 /state/
 
 /resources/
+
+# Logical KB backup artifacts (generated at runtime, potentially large)
+/backups/
