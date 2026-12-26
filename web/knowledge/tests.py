@@ -49,10 +49,16 @@ class KnowledgeTests(TestCase):
         command.assert_called_once_with('delete', book)
 
     @patch('knowledge.views.registry',return_value={'books':[
-        dict(title='Ready book',status='indexed',vectors=1),dict(title='Waiting book',status='uploaded',vectors=0)]})
+        dict(title='Ready book',status='indexed',vectors=1,graph_nodes=165,graph_edges=420),
+        dict(title='Legacy book',status='indexed',vectors=1),
+        dict(title='Waiting book',status='uploaded',vectors=0,graph_nodes=999,graph_edges=999)]})
     def test_vectors(self, registry):
         response=self.client.get(self.url+'?tab=vectors')
         self.assertContains(response,'Ready book')
+        self.assertContains(response,'Graph (Nodes / Edges)')
+        self.assertContains(response,'165 nodes / 420 edges')
+        self.assertContains(response,'0 nodes / 0 edges')
+        self.assertNotContains(response,'999 nodes / 999 edges')
         self.assertNotContains(response,'Waiting book')
         self.assertContains(response,'Verify index')
 

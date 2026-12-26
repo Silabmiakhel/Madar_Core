@@ -37,6 +37,7 @@
 {% if registry_error %}<p class="error" role="alert">Registry unavailable · {{ registry_error }}</p>{% else %}
 {% for book in books %}<article class="panel modelrow"><div><strong dir="auto">{{ book.title }}</strong>
 <small>{{ book.status|capfirst }} · {{ book.chunks }} chunks · {{ book.vectors }} vectors · {{ book.active|yesno:"Enabled,Disabled" }}</small></div>
+{% if tab == 'vectors' %}<div><small>Graph (Nodes / Edges)</small><strong>{{ book.graph_nodes }} nodes / {{ book.graph_edges }} edges</strong></div>{% endif %}
 {% if request.user.is_superuser %}<form class="actions" method="post">{% csrf_token %}<input type="hidden" name="book" value="{{ book.id }}">
 {% if book.status == 'indexed' %}<button name="action" value="verify">Verify index</button>{% endif %}
 {% if book.status == 'uploaded' or book.status == 'indexed' %}{% if book.active %}<button name="action" value="disable">Disable</button>{% else %}<button name="action" value="enable">Enable</button>{% endif %}{% endif %}</form>

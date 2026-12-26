@@ -74,6 +74,8 @@ def knowledge_base(request):
     data = registry()
     books = data.get('books',[])
     if tab == 'vectors':
-        books = [book for book in books if book['status']=='indexed' and book['vectors']>0]
+        books = [dict(book, graph_nodes=book.get('graph_nodes', 0),
+                      graph_edges=book.get('graph_edges', 0))
+                 for book in books if book['status']=='indexed' and book['vectors']>0]
     return render(request,'knowledge/index.html',dict(section='knowledge',tab=tab,
                   books=books,registry_error=data.get('error')))
