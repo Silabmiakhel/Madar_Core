@@ -28,6 +28,7 @@ pub(crate) struct ExperimentReport {
     pub sparse_fallbacks: u64,
     pub budget_denials: u64,
     pub candidate: SelectionPolicy,
+    pub validation: serde_json::Value,
 }
 
 impl Holder {
@@ -72,11 +73,46 @@ impl Holder {
             NodeId::from_index(i)
         }).collect::<Result<Vec<_>, _>>()?;
         let result = deputy_evaluation::evaluate(true, &snapshot.graph, &ids, limit, &self.ledger)?;
-        Ok(ExperimentReport { snapshot_generation: snapshot.generation,
+        let validation = validate_traversals(&snapshot.graph, &ids, limit, &self.ledger)?;
+        Ok(ExperimentReport { validation, snapshot_generation: snapshot.generation,
             base_policy_version: result.base_version, attempts: result.attempts,
             sparse_fallbacks: result.sparse_fallbacks, budget_denials: result.budget_denials,
             candidate: result.candidate })
     }
+}
+
+// Compare independent traversal paths before accepting an experiment report.
+fn validate_traversals(graph:&CsrStorage, roots:&[NodeId], limit:usize, ledger:&Arc<ResourceLedger>)
+    -> Result<serde_json::Value, &'static str> {
+    use super::{adaptive_impact_order, micro_probe_resume, workspace_accounting::dense_order_memory};
+    let mut checked = 0;
+    let mut scanned = 0;
+    let mut discovered = 0;
+    let mut visited = 0;
+    let mut dense_checks = 0;
+    let before = ledger.reserved();
+    for &root in roots {
+        let baseline = micro_probe_resume::accounted_sparse(graph,root,limit,ledger)?;
+        let resumed = micro_probe_resume::run(graph,root,limit,ledger,None)?;
+        if baseline.as_slice() != resumed.as_slice() { return Err("traversal mismatch"); }
+        let (nodes, edges) = resumed.probe_stats();
+        scanned += edges;
+        discovered += nodes;
+        visited += baseline.as_slice().len();
+        drop(resumed);
+        drop(baseline);
+        let order = adaptive_impact_order::adaptive(graph,root,limit,ledger)?;
+        let memory = dense_order_memory(graph.node_count(),limit)?;
+        if let Some(lease) = ledger.reserve(memory.admission_bytes) {
+            let reference = graph.impact_order_dense(root,limit,lease.bytes())?;
+            if reference != order.as_slice() { return Err("impact order mismatch"); }
+            dense_checks += 1;
+        }
+        checked += 1;
+    }
+    Ok(serde_json::json!({"roots_checked":checked,"dense_checks":dense_checks,"visited":visited,
+        "probe_nodes":discovered,"probe_edges":scanned,"reserved_bytes":before,
+        "limit_bytes":ledger.limit(),"denials":ledger.denied()}))
 }
 
 pub(crate) fn validate_experiment_bounds(nodes: usize, roots: &[usize], limit: usize) -> Result<(), &'static str> {

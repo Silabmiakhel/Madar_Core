@@ -1,7 +1,7 @@
 mod contracts;
 mod planner;
 mod task_analyzer;
-mod scace;
+pub(crate) mod scace;
 pub mod scheduler;
 pub mod residency;
 pub mod context;

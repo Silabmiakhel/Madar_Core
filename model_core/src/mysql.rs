@@ -383,11 +383,19 @@ impl Mysql {
     /// Serialize control operations with the ingestion worker across processes.
     /// The dedicated connection releases the named lock when dropped.
     pub fn lock_book(&self, id: &str) -> Result<mysql::Conn, String> {
+        Self::lock_operation(&format!("madar_book_{}", id.to_ascii_lowercase()))
+    }
+
+    pub(crate) fn lock_generation() -> Result<mysql::Conn, String> {
+        Self::lock_operation("madar_runtime_generation")
+    }
+
+    fn lock_operation(key: &str) -> Result<mysql::Conn, String> {
         let opts = mysql::Opts::from_url(&db_config_from_env()?)
             .map_err(|_| "invalid_db_config")?;
         let mut conn = mysql::Conn::new(opts).map_err(|_| "database_unavailable")?;
         let acquired: Option<u8> = conn
-            .exec_first("SELECT GET_LOCK(?, 0)", (format!("madar_book_{}", id.to_ascii_lowercase()),))
+            .exec_first("SELECT GET_LOCK(?, 0)", (key,))
             .map_err(|_| "book_lock_failed")?;
         if acquired != Some(1) {
             return Err("busy".into());
@@ -416,6 +424,23 @@ impl Mysql {
         }
         tx.exec_drop("UPDATE fast_aq_entries SET status='approved', approved_by=?, approved_at=CURRENT_TIMESTAMP WHERE id=? AND status='draft'", (reviewer, id)).map_err(|e| e.to_string())?;
         tx.commit().map_err(|e| e.to_string())?;
+        Ok(true)
+    }
+
+    pub(crate) fn revoke_fast_aq(&self,id:&str,reviewer:&str) -> Result<bool,String> {
+        let mut conn = self.conn()?;
+        let mut tx = conn.start_transaction(mysql::TxOpts::default()).map_err(|e|e.to_string())?;
+        let evidence:Option<String> = tx.exec_first(
+            "SELECT CAST(evidence_json AS CHAR) FROM fast_aq_entries WHERE id=? AND status='approved' FOR UPDATE",
+            (id,)).map_err(|e|e.to_string())?;
+        let Some(evidence) = evidence else {return Ok(false)};
+        let books:Vec<String> = serde_json::from_str(&evidence).map_err(|e|e.to_string())?;
+        for book in books { invalidate_book_skills_tx(&mut tx,&book)?; }
+        tx.exec_drop("UPDATE fast_aq_entries SET status='revoked' WHERE id=?",(id,)).map_err(|e|e.to_string())?;
+        tx.exec_drop("INSERT INTO benchmark_runs(id,kind,status,requested_by,output,finished_at)
+            VALUES (?,'revoke','completed',?,?,CURRENT_TIMESTAMP(6))",
+            (simple_uuid(),reviewer,serde_json::json!({"revoked_entry":id}).to_string())).map_err(|e|e.to_string())?;
+        tx.commit().map_err(|e|e.to_string())?;
         Ok(true)
     }
 
@@ -466,6 +491,59 @@ impl Mysql {
             if valid != Some(1) { return Ok(None); }
         }
         Ok(Some((id, answer, evidence)))
+    }
+
+    pub(crate) fn exact_source(&self, books: &[String], answer: &str) -> Result<Option<String>, String> {
+        let [book] = books else { return Ok(None) };
+        let row: Option<(String, i32)> = self.conn()?.exec_first(
+            "SELECT b.title, COALESCE(k.page_number,0) FROM knowledge_books b
+             JOIN knowledge_chunks k ON k.book_id=b.id
+             WHERE b.id=? AND b.is_active=TRUE AND b.status='indexed' AND BINARY k.text=BINARY ?
+             ORDER BY k.chunk_index LIMIT 1", (book, answer)
+        ).map_err(|e| e.to_string())?;
+        Ok(row.map(|(title, page)| format!("{title} · p. {page}")))
+    }
+
+    pub(crate) fn review_sources(&self, book: &str) -> Result<Vec<(String, i32, String)>, String> {
+        self.conn()?.exec(
+            "SELECT k.id, COALESCE(k.page_number,0), k.text FROM knowledge_chunks k
+             JOIN knowledge_books b ON b.id=k.book_id
+             WHERE b.id=? AND b.is_active=TRUE AND b.status='indexed'
+             ORDER BY k.chunk_index LIMIT 200", (book,)
+        ).map_err(|e| e.to_string())
+    }
+
+    pub(crate) fn review_entry(&self, id: &str) -> Result<(String,String,String,String), String> {
+        self.conn()?.exec_first(
+            "SELECT question, answer, CAST(evidence_json AS CHAR), status FROM fast_aq_entries WHERE id=?",
+            (id,)
+        ).map_err(|e| e.to_string())?.ok_or_else(|| "unknown entry".into())
+    }
+
+    pub(crate) fn summary_digest(&self, text: &str) -> Result<String, String> {
+        self.conn()?.exec_first("SELECT SHA2(?,256)", (text,)).map_err(|e| e.to_string())?
+            .ok_or_else(|| "missing digest".into())
+    }
+
+    pub(crate) fn experience_history(&self) -> Result<Vec<serde_json::Value>, String> {
+        let rows:Vec<(String,String,String,u32,String,String)> = self.conn()?.query(
+            "SELECT experience_id,target_claim,verdict,confidence_ppm,teacher_model,teacher_version
+             FROM deputy_distilled_experiences ORDER BY experience_id LIMIT 100"
+        ).map_err(|e| e.to_string())?;
+        Ok(rows.into_iter().map(|(id,claim,verdict,score,teacher,version)| {
+            serde_json::json!({"id":id,"target_claim":claim,"verdict":verdict,
+                "confidence_ppm":score,"teacher":teacher,"version":version})
+        }).collect())
+    }
+
+    pub(crate) fn version_history(&self) -> Result<Vec<serde_json::Value>, String> {
+        let rows: Vec<(String,String,String,Option<u32>,Option<u32>)> = self.conn()?.query(
+            "SELECT version_tag,track,status,eval_score_ppm,reasoning_score_ppm
+             FROM model_registry ORDER BY version_tag DESC LIMIT 100"
+        ).map_err(|e| e.to_string())?;
+        Ok(rows.into_iter().map(|(tag,track,status,score,reasoning)| {
+            serde_json::json!({"tag":tag,"track":track,"status":status,"score":score,"reasoning":reasoning})
+        }).collect())
     }
 
     pub fn list_fast_aq(&self) -> Result<Vec<(String, String, String, String, String, String)>, String> {

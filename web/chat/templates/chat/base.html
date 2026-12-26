@@ -1,6 +1,13 @@
 {% load static %}
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MADAR | {% block title %}Workspace{% endblock %}</title><link rel="stylesheet" href="{% static 'chat/chat.css' %}?v=kb3">{% block scripts %}{% endblock %}</head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MADAR | {% block title %}Workspace{% endblock %}</title><link rel="stylesheet" href="{% static 'chat/chat.css' %}?v=core4">{% block scripts %}{% endblock %}</head>
 <body><div class="shell">
 <aside><div class="brand"><span class="logo">M</span><div>MADAR<small>Intelligence workspace</small></div></div>
-<nav class="mainnav" aria-label="Main navigation"><a href="{% url 'home' %}" {% if section == 'home' %}aria-current="page"{% endif %}>Home</a><a href="{% url 'model-chat' %}" {% if section == 'chat' %}aria-current="page"{% endif %}>Chat</a><a href="{% url 'knowledge-base' %}" {% if section == 'knowledge' %}aria-current="page"{% endif %}>Knowledge Base</a><a href="{% url 'model-control' %}" {% if section == 'models' %}aria-current="page"{% endif %}>Model Control</a></nav>{% block sidebar %}{% endblock %}<div class="sidebottom"><a href="{% url 'core-dashboard' %}">⚙ Core administration</a><form class="signout" method="post" action="{% url 'logout' %}">{% csrf_token %}<span>{{ request.user.get_username }}</span><button>Sign out</button></form></div></aside><main>{% block main %}{% endblock %}</main></div></body></html>
+<nav class="mainnav" aria-label="Main navigation"><a href="{% url 'home' %}" {% if section == 'home' %}aria-current="page"{% endif %}>Home</a><a href="{% url 'model-chat' %}" {% if section == 'chat' %}aria-current="page"{% endif %}>Chat</a><a href="{% url 'knowledge-base' %}" {% if section == 'knowledge' %}aria-current="page"{% endif %}>Knowledge Base</a><a href="{% url 'model-control' %}" {% if section == 'models' %}aria-current="page"{% endif %}>Model Control</a>{% if request.user.is_superuser %}
+<details class="core-menu" {% if section == 'core' %}open{% endif %}>
+  <summary>Core operations</summary>
+  {% for key, title in core_pages %}
+  <a href="{% url 'core-operations' key %}" {% if page == key %}aria-current="page"{% endif %}>{{ title }}</a>
+  {% endfor %}
+</details>
+{% endif %}</nav>{% block sidebar %}{% endblock %}<div class="sidebottom"><a href="{% url 'core-dashboard' %}">⚙ Core administration</a><form class="signout" method="post" action="{% url 'logout' %}">{% csrf_token %}<span>{{ request.user.get_username }}</span><button>Sign out</button></form></div></aside><main>{% block main %}{% endblock %}</main></div></body></html>

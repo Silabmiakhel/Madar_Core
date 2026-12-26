@@ -55,6 +55,7 @@ def chat_page(request):
                 'no_matching_passages': 'No matching passage was found in the active books.',
                 'insufficient_evidence': 'Related passages were found, but they do not answer this question.',
                 'answer_truncated': 'The model reached its answer limit. Ask about one part of the topic at a time.',
+                'runtime_busy': 'The model is processing another request. Try again when it finishes.',
                 'missing_source_citation': 'The model did not cite a valid passage. Try a more specific question.',
                 'knowledge_search_failed': 'Knowledge search failed. Check the book index in Knowledge Base.',
             }

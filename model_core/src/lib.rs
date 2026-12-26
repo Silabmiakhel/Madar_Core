@@ -6,6 +6,15 @@ pub mod json;
 pub mod fast_aq_snapshot;
 
 pub mod chat;
+pub mod operations;
+pub mod output_validation;
+pub mod resource_metrics;
+pub mod benchmark_manager;
+pub mod fast_aq_semantic;
+pub mod fast_aq_index;
+pub mod http;
+pub use json::json_string;
+mod fast_aq_exact;
 
 pub mod model_registry;
 

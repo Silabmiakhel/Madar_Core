@@ -30,6 +30,7 @@ struct Output{nodes:Vec<NodeId>,_lease:Reservation}
 enum Nodes{Inline(Probe),Heap(Output)}
 pub(super) struct ResultNodes{nodes:Nodes,pub(super) route:Route,discovered:usize,scanned:usize}
 impl ResultNodes{
+    pub(super) fn probe_stats(&self) -> (usize, usize) { (self.discovered, self.scanned) }
     pub(super) fn as_slice(&self)->&[NodeId]{match &self.nodes{Nodes::Inline(p)=>&p.nodes[..p.len],Nodes::Heap(o)=>&o.nodes}}
 }
 fn allocated<T:Copy>(n:usize,value:T)->Result<Vec<T>,&'static str>{

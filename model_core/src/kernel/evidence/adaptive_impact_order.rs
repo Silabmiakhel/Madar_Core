@@ -1,4 +1,4 @@
-//! OPT-07.F.6.3: test-only adaptive induced topological order.
+//! OPT-07.F.6.3: adaptive induced topological order.
 use super::{csr_storage::CsrStorage,interning::NodeId,micro_probe_resume::{probe,Probe},
  resource_ledger::{ResourceLedger,Reservation},workspace_accounting::dense_order_memory};
 use std::sync::Arc;
@@ -46,7 +46,9 @@ pub(super) fn adaptive(g:&CsrStorage,root:NodeId,limit:usize,l:&Arc<ResourceLedg
     let nodes=g.finish_impact_order(affected)?;
     Ok(Order::Heap{nodes,_lease:lease})
 }
+#[cfg(test)]
 fn id(i:usize)->NodeId{NodeId::from_index(i).unwrap()}
+#[cfg(test)]
 fn graph(n:usize,r:usize,shape:usize)->CsrStorage{
     let mut a=vec![Vec::new();n];
     for i in 1..r{
@@ -60,6 +62,7 @@ fn graph(n:usize,r:usize,shape:usize)->CsrStorage{
     CsrStorage::from_rows(n,e,n*64+64,a).unwrap()
 }
 // Independent closure and rank check, outside timing.
+#[cfg(test)]
 fn validate(g:&CsrStorage,root:NodeId,order:&[NodeId]){
     let mut seen=vec![false;g.node_count()];let mut pending=vec![root];seen[root.index()]=true;
     while let Some(v)=pending.pop(){for &c in g.neighbors(v).unwrap(){if !seen[c.index()]{seen[c.index()]=true;pending.push(c);}}}

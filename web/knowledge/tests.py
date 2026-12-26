@@ -110,6 +110,7 @@ class CoreSettingsTests(TestCase):
         data = {'action': 'save_embedding_settings', **self.payload}
         self.assertEqual(client.post(self.url, {**data, 'confirm_stopped': 'yes'}).status_code, 403)
         save.assert_not_called()
+<<<<<<< HEAD
         page = client.get(self.url)
         self.assertEqual(page.status_code, 200)
         # Read the rendered form token, independent of CSRF_COOKIE_NAME.
@@ -117,6 +118,11 @@ class CoreSettingsTests(TestCase):
                           page.content.decode(page.charset))
         self.assertIsNotNone(match, "Core Settings form must contain a CSRF token")
         token = match.group(1)
+=======
+        client.get(self.url)
+        from django.conf import settings
+        token = client.cookies[settings.CSRF_COOKIE_NAME].value
+>>>>>>> 62a63b7 (MADAR Core: integrate learning, evidence, evaluation and web operations)
         self.assertEqual(client.post(self.url, {**data, 'csrfmiddlewaretoken': token}).status_code, 302)
         save.assert_not_called()
         response = client.post(self.url, {**data, 'csrfmiddlewaretoken': token,

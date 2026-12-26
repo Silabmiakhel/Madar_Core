@@ -5,6 +5,7 @@ from django.urls import path
 from django.views.generic import RedirectView
 
 from .core_status import core_status
+from .operations import operations
 from .dashboard import core_dashboard, home
 from users.views import user_management
 from chat.views import chat_page
@@ -17,6 +18,7 @@ urlpatterns = [
     path('logout/', LogoutView.as_view(next_page='login'), name='logout'),
     path('knowledge/', knowledge_base, name='knowledge-base'),
     path('models/', model_control, name='model-control'),
+    path('core/<slug:page>/', operations, name='core-operations'),
     path('chat/', chat_page, name='model-chat'),
     path('admin/chat/', RedirectView.as_view(pattern_name='model-chat', permanent=False)),
     path('admin/users/', user_management, name='user-management'),

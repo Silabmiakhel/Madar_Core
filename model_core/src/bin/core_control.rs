@@ -23,6 +23,16 @@ fn faiss_ok() -> bool {
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args == ["core-ops"] {
+        use std::io::Read;
+        let mut input = String::new();
+        let valid = std::io::stdin().take(32769).read_to_string(&mut input).is_ok()
+            && input.len() <= 32768;
+        let result = if valid { madar_model_core::operations::dispatch(&input) }
+            else { serde_json::json!({"protocol":1,"error":"invalid_request"}) };
+        println!("{result}");
+        return;
+    }
     if args == ["kb-worker"] {
         if let Err(e)=madar_model_core::kb_worker::run(){eprintln!("{}",e);std::process::exit(1);}
         return;

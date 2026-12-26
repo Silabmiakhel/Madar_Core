@@ -1,0 +1,1682 @@
+﻿cargo :     Checking cfg-if v1.0.5
+At line:1 char:1
++ cargo check --release --bin core_control --color never 2>&1 |
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (    Check    ing cfg-if v1.0.5:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    Checking memchr v2.8.4
+    Checking typenum v1.20.1
+    Checking stable_deref_trait v1.2.1
+    Checking windows-link v0.2.1
+    Checking zerofrom v0.1.8
+    Checking itoa v1.0.19
+    Checking smallvec v1.16.7
+    Checking crossbeam-utils v0.8.23
+    Checking writeable v0.6.4
+    Checking utf_types v1.0.0
+    Checking yoke v0.8.4
+    Checking litemap v0.8.3
+    Checking windows-sys v0.61.2
+    Checking futures-core v0.3.34
+    Checking utf8_iter v1.1.0
+    Checking zerovec v0.11.9
+    Checking zerotrie v0.2.5
+    Checking pin-project-lite v0.2.19
+    Checking bytes v1.12.2
+    Checking subtle v2.6.1
+    Checking rand_core v0.10.1
+    Checking num-traits v0.2.19
+    Checking icu_properties_data v2.4.0
+    Checking icu_normalizer_data v2.4.0
+    Checking percent-encoding v2.3.2
+    Checking generic-array v0.14.7
+    Checking simd-adler32 v0.3.10
+    Checking getrandom v0.4.4
+    Checking crossbeam-epoch v0.9.21
+    Checking tinystr v0.8.5
+    Checking potential_utf v0.1.6
+    Checking http v1.6.0
+    Checking icu_collections v2.4.0
+    Checking icu_locale_core v2.4.0
+    Checking serde_core v1.0.230
+    Checking crc32fast v1.5.6
+    Checking crypto-common v0.1.7
+    Checking block-buffer v0.10.4
+    Checking block-padding v0.3.3
+    Checking digest v0.10.7
+    Checking windows-link v0.101.0
+    Checking adler2 v2.0.1
+    Checking futures-sink v0.3.34
+    Checking cpufeatures v0.2.17
+    Checking miniz_oxide v0.9.1
+    Checking inout v0.1.4
+    Checking libz-sys v1.1.33
+    Checking windows_x86_64_gnu v0.52.6
+    Checking winapi-x86_64-pc-windows-gnu v0.4.0
+    Checking form_urlencoded v1.2.3
+    Checking futures-io v0.3.34
+    Checking scopeguard v1.2.0
+    Checking http-body v1.1.0
+    Checking bitflags v2.13.2
+    Checking slab v0.4.12
+    Checking futures-task v0.3.34
+    Checking winapi v0.3.9
+    Checking windows-targets v0.52.6
+    Checking futures-util v0.3.34
+    Checking cipher v0.4.4
+    Checking flate2 v1.1.11
+    Checking zmij v1.0.23
+    Checking crossbeam-deque v0.8.8
+    Checking icu_provider v2.4.0
+    Checking socket2 v0.6.7
+    Checking mio v1.2.6
+    Checking aho-corasick v1.1.5
+    Checking sync_wrapper v1.0.3
+    Checking try-lock v0.2.5
+    Checking equivalent v1.0.3
+    Checking log v0.4.35
+    Checking icu_normalizer v2.4.0
+    Checking icu_properties v2.4.0
+    Checking base64 v0.23.1
+    Checking tokio v1.55.0
+    Checking tower-service v0.3.3
+    Checking regex-syntax v0.8.12
+    Checking want v0.3.2
+    Checking thiserror v2.0.24
+    Checking rayon-core v1.13.0
+    Checking serde v1.0.230
+    Checking serde_json v1.0.157
+    Checking windows-result v0.1.2
+    Checking cpufeatures v0.3.2
+    Checking libc v0.2.192
+    Checking httparse v1.10.1
+    Checking sha2 v0.10.9
+    Checking idna_adapter v1.2.2
+    Checking num-integer v0.1.47
+    Checking idna v1.1.0
+    Checking uuid v1.30.0
+    Checking either v1.19.0
+    Checking hashbrown v0.17.2
+    Checking url v2.5.9
+    Checking atomic-waker v1.1.2
+    Checking tinyvec v1.13.3
+    Checking tower-layer v0.3.3
+    Checking base64 v0.22.1
+    Checking jiff-tzdb v0.1.10
+    Checking tracing-core v0.1.37
+    Checking unicode-normalization v0.1.26
+    Checking jiff-tzdb-platform v0.1.3
+    Checking rayon v1.12.0
+    Checking indexmap v2.15.0
+    Checking windows-core v0.57.0
+    Checking regex-automata v0.4.19
+    Checking tracing v0.1.45
+    Checking num-bigint v0.4.8
+    Checking chacha20 v0.10.2
+    Checking getrandom v0.3.4
+    Checking parking_lot_core v0.9.12
+    Checking lock_api v0.4.14
+    Checking sha1 v0.10.7
+    Checking futures-channel v0.3.34
+    Checking btoi v0.5.0
+    Checking nom v8.0.0
+    Checking num-conv v0.2.2
+    Checking unicode-bidi v0.3.18
+    Checking jiff-core v0.1.8
+    Checking ipnet v2.12.3
+    Checking time-core v0.1.9
+    Checking powerfmt v0.2.1
+    Checking tower v0.5.3
+    Checking hyper v1.13.1
+    Checking byteorder v1.5.1
+    Checking simdutf8 v0.1.5
+    Checking ryu v1.0.23
+    Checking saturating v0.1.0
+    Checking deranged v0.5.9
+    Checking unicode-properties v0.1.5
+    Checking bumpalo v3.20.4
+    Checking core_detect v1.0.0
+    Checking bytecount v0.6.9
+    Checking encoding_rs v0.8.44
+    Checking stringprep v0.1.5
+    Checking zopfli v0.8.4
+    Checking tower-http v0.6.11
+    Checking jiff v0.2.46
+    Checking regex v1.13.2
+    Checking hyper-util v0.1.22
+    Checking serde_urlencoded v0.7.1
+    Checking windows v0.57.0
+    Checking mysql_common v0.37.3
+    Checking parking_lot v0.12.5
+    Checking time v0.3.55
+    Checking rand v0.10.5
+    Checking nom_locate v5.0.0
+    Checking ntapi v0.4.3
+    Checking portable-atomic v1.15.0
+    Checking named_pipe v0.4.1
+    Checking pem v4.0.1
+    Checking ecb v0.1.2
+    Checking aes v0.8.4
+    Checking cbc v0.1.2
+    Checking http-body-util v0.1.5
+    Checking md-5 v0.10.6
+    Checking arc-swap v1.9.5
+    Checking chrono v0.4.46
+    Checking crossbeam-queue v0.3.14
+    Checking crossbeam-channel v0.5.17
+    Checking lru v0.18.5
+    Checking bufstream v0.1.4
+    Checking rangemap v1.10.0
+    Checking weezl v0.1.12
+    Checking ttf-parser v0.25.1
+    Checking twox-hash v2.1.5
+    Checking tagptr v0.2.0
+    Checking reqwest v0.12.28
+    Checking mysql v28.0.4
+    Checking faiss-sys v0.7.0 (D:\Project\AI_Test\Core\model_core\vendor\faiss-sys)
+    Checking moka v0.12.16
+    Checking zip v2.6.1
+    Checking blake2 v0.10.6
+    Checking quick-xml v0.37.5
+    Checking lopdf v0.40.0
+    Checking sysinfo v0.33.1
+    Checking madar-model-core v0.1.0 (D:\Project\AI_Test\Core\model_core)
+warning: unused import: `typed_synthesis::run_typed_synthesis_cycle`
+ --> src\core_learning\mod.rs:3:16
+  |
+3 | pub(crate) use typed_synthesis::run_typed_synthesis_cycle;
+  |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> src\document.rs:134:13
+    |
+134 |         let mut entry = archive.by_name("word/document.xml")
+    |             ----^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `DEFAULT_BASE_MODEL` is never used
+ --> src\model_evolution.rs:2:18
+  |
+2 | pub(crate) const DEFAULT_BASE_MODEL:&str="Qwen/Qwen3.5-9B";
+  |                  ^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `SMALL_BASE_MODEL` is never used
+ --> src\model_evolution.rs:3:18
+  |
+3 | pub(crate) const SMALL_BASE_MODEL:&str="Qwen/Qwen3.5-4B";
+  |                  ^^^^^^^^^^^^^^^^
+
+warning: struct `IdleEvolutionConfig` is never constructed
+ --> src\model_evolution.rs:5:19
+  |
+5 | pub(crate) struct IdleEvolutionConfig{
+  |                   ^^^^^^^^^^^^^^^^^^^
+
+warning: enum `Track` is never used
+  --> src\model_evolution.rs:19:17
+   |
+19 | pub(crate) enum Track{WeeklyBooks,NightlyExperience}
+   |                 ^^^^^
+
+warning: method `label` is never used
+  --> src\model_evolution.rs:20:26
+   |
+20 | impl Track{pub(crate) fn label(self)->&'static str{match self{Self::WeeklyBooks=>"weekly_books",Self::NightlyExperience=>"nightly_ex...
+   | ----------               ^^^^^
+   | |
+   | method in this implementation
+
+warning: function `can_start_gpu_training` is never used
+  --> src\model_evolution.rs:21:15
+   |
+21 | pub(crate) fn can_start_gpu_training(c:&IdleEvolutionConfig,track:Track,active_chats:u64,idle_secs:u64,new_samples:u64,gpu_mem_used_...
+   |               ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `build_madar_version_tag` is never used
+  --> src\model_evolution.rs:25:15
+   |
+25 | pub(crate) fn build_madar_version_tag(seq:u32,yyyymmdd:&str)->Result<String,&'static str>{
+   |               ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `valid_version_tag` is never used
+  --> src\model_evolution.rs:33:15
+   |
+33 | pub(crate) fn valid_version_tag(tag:&str)->bool{
+   |               ^^^^^^^^^^^^^^^^^
+
+warning: struct `LanguageMix` is never constructed
+  --> src\model_evolution.rs:38:19
+   |
+38 | pub(crate) struct LanguageMix{pub fa_af_ppm:u32,pub en_ppm:u32,pub ar_ppm:u32}
+   |                   ^^^^^^^^^^^
+
+warning: methods `validate` and `json` are never used
+  --> src\model_evolution.rs:41:19
+   |
+40 | impl LanguageMix{
+   | ---------------- methods in this implementation
+41 |     pub(crate) fn validate(self)->bool{u64::from(self.fa_af_ppm)+u64::from(self.en_ppm)+u64::from(self.ar_ppm)==1_000_000}
+   |                   ^^^^^^^^
+42 |     pub(crate) fn json(self)->String{format!("{{\"fa-AF\":{},\"en\":{},\"ar\":{}}}",self.fa_af_ppm,self.en_ppm,self.ar_ppm)}
+   |                   ^^^^
+
+warning: struct `QualityScores` is never constructed
+  --> src\model_evolution.rs:45:19
+   |
+45 | pub(crate) struct QualityScores{pub eval:u32,pub reasoning:u32}
+   |                   ^^^^^^^^^^^^^
+
+warning: method `valid` is never used
+  --> src\model_evolution.rs:46:34
+   |
+46 | impl QualityScores{pub(crate) fn valid(self)->bool{self.eval<=1_000_000&&self.reasoning<=1_000_000}}
+   | ------------------               ^^^^^
+   | |
+   | method in this implementation
+
+warning: enum `Promotion` is never used
+  --> src\model_evolution.rs:48:17
+   |
+48 | pub(crate) enum Promotion{Active,RolledBack}
+   |                 ^^^^^^^^^
+
+warning: function `promote_or_rollback` is never used
+  --> src\model_evolution.rs:49:15
+   |
+49 | pub(crate) fn promote_or_rollback(candidate:QualityScores,active:Option<QualityScores>)->Result<Promotion,&'static str>{
+   |               ^^^^^^^^^^^^^^^^^^^
+
+warning: struct `ModelVersion` is never constructed
+  --> src\model_evolution.rs:53:19
+   |
+53 | pub(crate) struct ModelVersion{
+   |                   ^^^^^^^^^^^^
+
+warning: method `validate` is never used
+  --> src\model_evolution.rs:58:19
+   |
+57 | impl ModelVersion{
+   | ----------------- method in this implementation
+58 |     pub(crate) fn validate(&self)->bool{
+   |                   ^^^^^^^^
+
+warning: constant `DATASET_MAX_ROWS` is never used
+  --> src\model_evolution.rs:97:18
+   |
+97 | pub(crate) const DATASET_MAX_ROWS:usize=100_000;
+   |                  ^^^^^^^^^^^^^^^^
+
+warning: constant `DATASET_MAX_BYTES` is never used
+  --> src\model_evolution.rs:98:18
+   |
+98 | pub(crate) const DATASET_MAX_BYTES:usize=64*1024*1024;
+   |                  ^^^^^^^^^^^^^^^^^
+
+warning: struct `DatasetStats` is never constructed
+   --> src\model_evolution.rs:100:19
+    |
+100 | pub(crate) struct DatasetStats{
+    |                   ^^^^^^^^^^^^
+
+warning: function `language_bucket` is never used
+   --> src\model_evolution.rs:104:15
+    |
+104 | pub(crate) fn language_bucket(s:&str)->&'static str{
+    |               ^^^^^^^^^^^^^^^
+
+warning: function `book_line` is never used
+   --> src\model_evolution.rs:111:15
+    |
+111 | pub(crate) fn book_line(text:&str)->Option<String>{
+    |               ^^^^^^^^^
+
+warning: function `experience_line` is never used
+   --> src\model_evolution.rs:115:15
+    |
+115 | pub(crate) fn experience_line(q:&str,a:&str)->Option<String>{
+    |               ^^^^^^^^^^^^^^^
+
+warning: function `split_dataset` is never used
+   --> src\model_evolution.rs:119:15
+    |
+119 | pub(crate) fn split_dataset(rows:Vec<(String,String,String)>)->Result<(String,String,BTreeMap<String,usize>),String>{
+    |               ^^^^^^^^^^^^^
+
+warning: function `write_dataset` is never used
+   --> src\model_evolution.rs:143:15
+    |
+143 | pub(crate) fn write_dataset(dir:&Path,rows:Vec<(String,String,String)>,hash:impl FnOnce(&str)->Result<String,String>)->Result<Datas...
+    |               ^^^^^^^^^^^^^
+
+warning: struct `Sample` is never constructed
+ --> src\kernel\scace\cisc\calibration.rs:3:12
+  |
+3 | pub struct Sample { pub confidence:f64, pub correct:bool }
+  |            ^^^^^^
+
+warning: struct `Metrics` is never constructed
+ --> src\kernel\scace\cisc\calibration.rs:5:12
+  |
+5 | pub struct Metrics { pub brier:f64, pub ece:f64, pub coverage:f64, pub selective_risk:Option<f64> }
+  |            ^^^^^^^
+
+warning: function `evaluate` is never used
+ --> src\kernel\scace\cisc\calibration.rs:6:8
+  |
+6 | pub fn evaluate(samples:&[Sample], threshold:f64)->Option<Metrics> {
+  |        ^^^^^^^^
+
+warning: struct `Candidate` is never constructed
+ --> src\kernel\scace\cisc\selection.rs:3:12
+  |
+3 | pub struct Candidate { pub cost:f64, pub risk_upper:f64, pub evidence_valid:bool, pub calibrated:bool }
+  |            ^^^^^^^^^
+
+warning: function `cheapest_feasible` is never used
+ --> src\kernel\scace\cisc\selection.rs:4:8
+  |
+4 | pub fn cheapest_feasible(candidates:&[Candidate], max_risk:f64)->Option<usize> {
+  |        ^^^^^^^^^^^^^^^^^
+
+warning: struct `Action` is never constructed
+ --> src\kernel\scace\ccvce\value.rs:3:12
+  |
+3 | pub struct Action { pub gain_lower:f64, pub cost_upper:f64, pub validated:bool, pub mandatory:bool }
+  |            ^^^^^^
+
+warning: function `optional_value` is never used
+ --> src\kernel\scace\ccvce\value.rs:4:8
+  |
+4 | pub fn optional_value(a:Action, lambda:f64)->Option<f64> {
+  |        ^^^^^^^^^^^^^^
+
+warning: constant `MAX_DEPTH` is never used
+ --> src\kernel\evidence\skill_composition.rs:5:7
+  |
+5 | const MAX_DEPTH:usize=8;
+  |       ^^^^^^^^^
+
+warning: constant `PPM` is never used
+ --> src\kernel\evidence\skill_composition.rs:6:7
+  |
+6 | const PPM:u64=1_000_000;
+  |       ^^^
+
+warning: struct `ComposedCapability` is never constructed
+ --> src\kernel\evidence\skill_composition.rs:8:19
+  |
+8 | pub(crate) struct ComposedCapability {
+  |                   ^^^^^^^^^^^^^^^^^^
+
+warning: struct `CrossBookDiscovery` is never constructed
+  --> src\kernel\evidence\skill_composition.rs:14:19
+   |
+14 | pub(crate) struct CrossBookDiscovery {
+   |                   ^^^^^^^^^^^^^^^^^^
+
+warning: function `sort` is never used
+  --> src\kernel\evidence\skill_composition.rs:20:4
+   |
+20 | fn sort(ids:&mut [EvidenceIdentity]) {ids.sort_unstable_by(|a,b|a.as_bytes().cmp(b.as_bytes()));}
+   |    ^^^^
+
+warning: function `compose_skills_forward` is never used
+  --> src\kernel\evidence\skill_composition.rs:21:15
+   |
+21 | pub(crate) fn compose_skills_forward(skills:&[DistilledSkill],available_claims:&[EvidenceIdentity],blocked_claims:&[EvidenceIdentity...
+   |               ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `discover_cross_book_bridges` is never used
+  --> src\kernel\evidence\skill_composition.rs:70:15
+   |
+70 | pub(crate) fn discover_cross_book_bridges(graph:&TypedGraph,max_results:usize)->Result<Vec<CrossBookDiscovery>,&'static str>{
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `TeacherCalibration` is never constructed
+ --> src\kernel\evidence\skill_synthesis.rs:7:19
+  |
+7 | pub(crate) struct TeacherCalibration {
+  |                   ^^^^^^^^^^^^^^^^^^
+
+warning: struct `DistilledSkill` is never constructed
+  --> src\kernel\evidence\skill_synthesis.rs:16:19
+   |
+16 | pub(crate) struct DistilledSkill {
+   |                   ^^^^^^^^^^^^^^
+
+warning: function `reliability` is never used
+  --> src\kernel\evidence\skill_synthesis.rs:25:4
+   |
+25 | fn reliability(s:usize,c:usize,u:usize)->u32 {
+   |    ^^^^^^^^^^^
+
+warning: function `canonical` is never used
+  --> src\kernel\evidence\skill_synthesis.rs:28:4
+   |
+28 | fn canonical(ids:&mut [EvidenceIdentity]) {
+   |    ^^^^^^^^^
+
+warning: function `synthesize_governed_skills` is never used
+  --> src\kernel\evidence\skill_synthesis.rs:31:15
+   |
+31 | pub(crate) fn synthesize_governed_skills(experiences:&[DistilledExperience],
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `TeacherTrace` is never constructed
+ --> src\kernel\evidence\experience_distillation.rs:6:19
+  |
+6 | pub(crate) struct TeacherTrace {
+  |                   ^^^^^^^^^^^^
+
+warning: enum `ExperienceVerdict` is never used
+  --> src\kernel\evidence\experience_distillation.rs:16:17
+   |
+16 | pub(crate) enum ExperienceVerdict { Distilled, QuarantinedContested, RejectedUnsupported }
+   |                 ^^^^^^^^^^^^^^^^^
+
+warning: method `label` is never used
+  --> src\kernel\evidence\experience_distillation.rs:18:19
+   |
+17 | impl ExperienceVerdict {
+   | ---------------------- method in this implementation
+18 |     pub(crate) fn label(self)->&'static str {
+   |                   ^^^^^
+
+warning: struct `DistilledExperience` is never constructed
+  --> src\kernel\evidence\experience_distillation.rs:23:19
+   |
+23 | pub(crate) struct DistilledExperience {
+   |                   ^^^^^^^^^^^^^^^^^^^
+
+warning: function `field` is never used
+  --> src\kernel\evidence\experience_distillation.rs:37:4
+   |
+37 | fn field(s:&str,max:usize)->bool {
+   |    ^^^^^
+
+warning: function `classify` is never used
+  --> src\kernel\evidence\experience_distillation.rs:40:4
+   |
+40 | fn classify(r:&ReasoningChain)->(ExperienceVerdict,u32) {
+   |    ^^^^^^^^
+
+warning: function `distill_teacher_traces` is never used
+  --> src\kernel\evidence\experience_distillation.rs:54:15
+   |
+54 | pub(crate) fn distill_teacher_traces(books:Vec<ApprovedBook>,threshold_ppm:u32,
+   |               ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `MAX_SOURCES` is never used
+ --> src\kernel\evidence\typed_synthesis.rs:5:18
+  |
+5 | pub(crate) const MAX_SOURCES: usize = 1024;
+  |                  ^^^^^^^^^^^
+
+warning: constant `MAX_REASONING_DEPTH` is never used
+ --> src\kernel\evidence\typed_synthesis.rs:6:18
+  |
+6 | pub(crate) const MAX_REASONING_DEPTH: usize = 16;
+  |                  ^^^^^^^^^^^^^^^^^^^
+
+warning: constant `MAX_REASONING_CLAIMS` is never used
+ --> src\kernel\evidence\typed_synthesis.rs:8:7
+  |
+8 | const MAX_REASONING_CLAIMS: usize = MAX_SOURCES;
+  |       ^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `REASONING_WORDS` is never used
+ --> src\kernel\evidence\typed_synthesis.rs:9:7
+  |
+9 | const REASONING_WORDS: usize = MAX_SOURCES / 64;
+  |       ^^^^^^^^^^^^^^^
+
+warning: constant `MAX_DIM` is never used
+  --> src\kernel\evidence\typed_synthesis.rs:10:18
+   |
+10 | pub(crate) const MAX_DIM: usize = 4096;
+   |                  ^^^^^^^
+
+warning: constant `RELATED_K` is never used
+  --> src\kernel\evidence\typed_synthesis.rs:11:18
+   |
+11 | pub(crate) const RELATED_K: usize = 8;
+   |                  ^^^^^^^^^
+
+warning: constant `DEFAULT_THRESHOLD_PPM` is never used
+  --> src\kernel\evidence\typed_synthesis.rs:12:18
+   |
+12 | pub(crate) const DEFAULT_THRESHOLD_PPM: u32 = 900_000;
+   |                  ^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `SCORE_SCALE` is never used
+  --> src\kernel\evidence\typed_synthesis.rs:13:7
+   |
+13 | const SCORE_SCALE: u64 = 1_000_000_000;
+   |       ^^^^^^^^^^^
+
+warning: struct `SemanticVector` is never constructed
+  --> src\kernel\evidence\typed_synthesis.rs:15:8
+   |
+15 | struct SemanticVector {
+   |        ^^^^^^^^^^^^^^
+
+warning: associated function `new` is never used
+  --> src\kernel\evidence\typed_synthesis.rs:24:8
+   |
+23 | impl SemanticVector {
+   | ------------------- associated function in this implementation
+24 |     fn new(node: usize, source: Source) -> Result<Self, &'static str> {
+   |        ^^^
+
+warning: function `similarity_score` is never used
+  --> src\kernel\evidence\typed_synthesis.rs:36:4
+   |
+36 | fn similarity_score(a: &SemanticVector,b: &SemanticVector,tau_sq: f64) -> Option<u64> {
+   |    ^^^^^^^^^^^^^^^^
+
+warning: function `related_links` is never used
+  --> src\kernel\evidence\typed_synthesis.rs:53:4
+   |
+53 | fn related_links(graph: &mut TypedGraph, vectors: &[SemanticVector], threshold_ppm: u32)
+   |    ^^^^^^^^^^^^^
+
+warning: enum `Kind` is never used
+  --> src\kernel\evidence\typed_synthesis.rs:84:17
+   |
+84 | pub(crate) enum Kind { Book, Chunk, Evidence, Claim }
+   |                 ^^^^
+
+warning: enum `Relation` is never used
+  --> src\kernel\evidence\typed_synthesis.rs:86:17
+   |
+86 | pub(crate) enum Relation { DerivedFrom, Supports, RelatedTo, Contradicts }
+   |                 ^^^^^^^^
+
+warning: struct `Node` is never constructed
+  --> src\kernel\evidence\typed_synthesis.rs:88:19
+   |
+88 | pub(crate) struct Node { pub id: EvidenceIdentity, pub kind: Kind }
+   |                   ^^^^
+
+warning: struct `Edge` is never constructed
+  --> src\kernel\evidence\typed_synthesis.rs:90:19
+   |
+90 | pub(crate) struct Edge { pub from: usize, pub to: usize, pub kind: Relation }
+   |                   ^^^^
+
+warning: struct `TypedGraph` is never constructed
+  --> src\kernel\evidence\typed_synthesis.rs:92:19
+   |
+92 | pub(crate) struct TypedGraph {
+   |                   ^^^^^^^^^^
+
+warning: struct `Source` is never constructed
+  --> src\kernel\evidence\typed_synthesis.rs:99:19
+   |
+99 | pub(crate) struct Source {
+   |                   ^^^^^^
+
+warning: function `hex_digest` is never used
+   --> src\kernel\evidence\typed_synthesis.rs:108:4
+    |
+108 | fn hex_digest(s: &str) -> bool { s.len()==64 && s.bytes().all(|b| b.is_ascii_hexdigit()) }
+    |    ^^^^^^^^^^
+
+warning: function `valid_vector` is never used
+   --> src\kernel\evidence\typed_synthesis.rs:109:4
+    |
+109 | fn valid_vector(s: &Source) -> bool {
+    |    ^^^^^^^^^^^^
+
+warning: methods `node`, `edge`, and `validate` are never used
+   --> src\kernel\evidence\typed_synthesis.rs:116:8
+    |
+115 | impl TypedGraph {
+    | --------------- methods in this implementation
+116 |     fn node(&mut self, id: EvidenceIdentity, kind: Kind) -> Result<usize,&'static str> {
+    |        ^^^^
+...
+120 |     fn edge(&mut self, from: usize,to: usize,kind: Relation) -> Result<(), &'static str> {
+    |        ^^^^
+...
+126 |     pub(crate) fn validate(&self) -> Result<(), &'static str> {
+    |                   ^^^^^^^^
+
+warning: function `check_dag` is never used
+   --> src\kernel\evidence\typed_synthesis.rs:174:4
+    |
+174 | fn check_dag(outgoing: &[Vec<usize>],mut degree: Vec<usize>) -> Result<(), &'static str> {
+    |    ^^^^^^^^^
+
+warning: function `synthesize` is never used
+   --> src\kernel\evidence\typed_synthesis.rs:185:15
+    |
+185 | pub(crate) fn synthesize(book: &str,book_digest: &str,approval: &str,answer_digest: &str,sources: Vec<Source>)
+    |               ^^^^^^^^^^
+
+warning: function `synthesize_with_threshold` is never used
+   --> src\kernel\evidence\typed_synthesis.rs:190:15
+    |
+190 | pub(crate) fn synthesize_with_threshold(book: &str,book_digest: &str,approval: &str,answer_digest: &str,sources: Vec<Source>,thresh...
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `ApprovedBook` is never constructed
+   --> src\kernel\evidence\typed_synthesis.rs:197:19
+    |
+197 | pub(crate) struct ApprovedBook {
+    |                   ^^^^^^^^^^^^
+
+warning: struct `ApprovedContradiction` is never constructed
+   --> src\kernel\evidence\typed_synthesis.rs:206:19
+    |
+206 | pub(crate) struct ApprovedContradiction {
+    |                   ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `synthesize_multi_book_with_threshold` is never used
+   --> src\kernel\evidence\typed_synthesis.rs:212:15
+    |
+212 | pub(crate) fn synthesize_multi_book_with_threshold(mut books:Vec<ApprovedBook>,threshold_ppm:u32,
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: enum `ClaimStatus` is never used
+   --> src\kernel\evidence\typed_synthesis.rs:297:17
+    |
+297 | pub(crate) enum ClaimStatus { Uncontested, Contested, Unsupported }
+    |                 ^^^^^^^^^^^
+
+warning: struct `ClaimReport` is never constructed
+   --> src\kernel\evidence\typed_synthesis.rs:299:19
+    |
+299 | pub(crate) struct ClaimReport {
+    |                   ^^^^^^^^^^^
+
+warning: struct `SynthesisSummary` is never constructed
+   --> src\kernel\evidence\typed_synthesis.rs:308:19
+    |
+308 | pub(crate) struct SynthesisSummary {
+    |                   ^^^^^^^^^^^^^^^^
+
+warning: methods `summary`, `analyze_claims`, and `claim_support_counts` are never used
+   --> src\kernel\evidence\typed_synthesis.rs:313:19
+    |
+312 | impl TypedGraph {
+    | --------------- methods in this implementation
+313 |     pub(crate) fn summary(&self)->SynthesisSummary {
+    |                   ^^^^^^^
+...
+328 |     pub(crate) fn analyze_claims(&self)->Vec<ClaimReport> {
+    |                   ^^^^^^^^^^^^^^
+...
+390 |     pub(crate) fn claim_support_counts(&self)->impl Iterator<Item=(EvidenceIdentity,usize)> + '_ {
+    |                   ^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `ReasoningStep` is never constructed
+   --> src\kernel\evidence\typed_synthesis.rs:576:19
+    |
+576 | pub(crate) struct ReasoningStep {
+    |                   ^^^^^^^^^^^^^
+
+warning: struct `ReasoningChain` is never constructed
+   --> src\kernel\evidence\typed_synthesis.rs:584:19
+    |
+584 | pub(crate) struct ReasoningChain {
+    |                   ^^^^^^^^^^^^^^
+
+warning: type alias `ReasoningBits` is never used
+   --> src\kernel\evidence\typed_synthesis.rs:593:6
+    |
+593 | type ReasoningBits = [u64; REASONING_WORDS];
+    |      ^^^^^^^^^^^^^
+
+warning: function `reasoning_mark` is never used
+   --> src\kernel\evidence\typed_synthesis.rs:594:4
+    |
+594 | fn reasoning_mark(bits:&mut ReasoningBits,i:usize) { bits[i/64] |= 1u64 << (i%64); }
+    |    ^^^^^^^^^^^^^^
+
+warning: function `reasoning_union` is never used
+   --> src\kernel\evidence\typed_synthesis.rs:595:4
+    |
+595 | fn reasoning_union(a:&mut ReasoningBits,b:&ReasoningBits) {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `reasoning_count` is never used
+   --> src\kernel\evidence\typed_synthesis.rs:598:4
+    |
+598 | fn reasoning_count(bits:&ReasoningBits)->usize {
+    |    ^^^^^^^^^^^^^^^
+
+warning: struct `ReasoningOrder` is never constructed
+   --> src\kernel\evidence\typed_synthesis.rs:602:8
+    |
+602 | struct ReasoningOrder {
+    |        ^^^^^^^^^^^^^^
+
+warning: methods `reasoning_order` and `analyze_reasoning_chains` are never used
+   --> src\kernel\evidence\typed_synthesis.rs:613:8
+    |
+610 | impl TypedGraph {
+    | --------------- methods in this implementation
+...
+613 |     fn reasoning_order(&self)->Result<ReasoningOrder,&'static str> {
+    |        ^^^^^^^^^^^^^^^
+...
+649 |     pub(crate) fn analyze_reasoning_chains(&self)->Result<Vec<ReasoningChain>,&'static str> {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `ApprovedDerivation` is never constructed
+   --> src\kernel\evidence\typed_synthesis.rs:793:19
+    |
+793 | pub(crate) struct ApprovedDerivation {
+    |                   ^^^^^^^^^^^^^^^^^^
+
+warning: struct `DerivationReceipt` is never constructed
+   --> src\kernel\evidence\typed_synthesis.rs:800:19
+    |
+800 | pub(crate) struct DerivationReceipt {
+    |                   ^^^^^^^^^^^^^^^^^
+
+warning: function `synthesize_reasoning_with_threshold` is never used
+   --> src\kernel\evidence\typed_synthesis.rs:808:15
+    |
+808 | pub(crate) fn synthesize_reasoning_with_threshold(books:Vec<ApprovedBook>,threshold_ppm:u32,
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `apply_approved_derivations` is never used
+   --> src\kernel\evidence\typed_synthesis.rs:815:4
+    |
+815 | fn apply_approved_derivations(mut graph:TypedGraph,derivations:&[ApprovedDerivation])
+    |    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `MAX_NODES` is never used
+  --> src\kernel\evidence\live_snapshot.rs:10:18
+   |
+10 | pub(crate) const MAX_NODES: usize = 262144;
+   |                  ^^^^^^^^^
+
+warning: constant `MAX_EDGES` is never used
+  --> src\kernel\evidence\live_snapshot.rs:11:18
+   |
+11 | pub(crate) const MAX_EDGES: usize = 1048576;
+   |                  ^^^^^^^^^
+
+warning: field `ledger` is never read
+  --> src\kernel\evidence\live_snapshot.rs:19:5
+   |
+17 | struct Holder {
+   |        ------ field in this struct
+18 |     snapshot: ArcSwapOption<Resident>,
+19 |     ledger: Arc<ResourceLedger>,
+   |     ^^^^^^
+
+warning: struct `ExperimentReport` is never constructed
+  --> src\kernel\evidence\live_snapshot.rs:24:19
+   |
+24 | pub(crate) struct ExperimentReport {
+   |                   ^^^^^^^^^^^^^^^^
+
+warning: methods `publish` and `run` are never used
+  --> src\kernel\evidence\live_snapshot.rs:37:8
+   |
+33 | impl Holder {
+   | ----------- methods in this implementation
+...
+37 |     fn publish(&self, expected: u64, graph: &NumericGraph) -> Result<u64, &'static str> {
+   |        ^^^^^^^
+...
+67 |     fn run(&self, generation: u64, roots: &[usize], limit: usize) -> Result<ExperimentReport, &'static str> {
+   |        ^^^
+
+warning: function `validate_experiment_bounds` is never used
+  --> src\kernel\evidence\live_snapshot.rs:83:15
+   |
+83 | pub(crate) fn validate_experiment_bounds(nodes: usize, roots: &[usize], limit: usize) -> Result<(), &'static str> {
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `publish_batch` is never used
+  --> src\kernel\evidence\live_snapshot.rs:93:15
+   |
+93 | pub(crate) fn publish_batch(authorized: bool, expected: u64, names: &[&str],
+   |               ^^^^^^^^^^^^^
+
+warning: function `run_experiment` is never used
+   --> src\kernel\evidence\live_snapshot.rs:105:15
+    |
+105 | pub(crate) fn run_experiment(authorized: bool, generation: u64, roots: &[usize],
+    |               ^^^^^^^^^^^^^^
+
+warning: struct `Evaluation` is never constructed
+ --> src\kernel\evidence\deputy_evaluation.rs:8:19
+  |
+8 | pub(super) struct Evaluation {
+  |                   ^^^^^^^^^^
+
+warning: function `evaluate` is never used
+  --> src\kernel\evidence\deputy_evaluation.rs:18:15
+   |
+18 | pub(super) fn evaluate(
+   |               ^^^^^^^^
+
+warning: function `increment` is never used
+  --> src\kernel\evidence\execution_telemetry.rs:16:4
+   |
+16 | fn increment(c:&AtomicU64){let _=c.try_update(Ordering::Relaxed,Ordering::Relaxed,|v|Some(v.saturating_add(1)));}
+   |    ^^^^^^^^^
+
+warning: methods `affected` and `impact_order` are never used
+  --> src\kernel\evidence\execution_telemetry.rs:30:19
+   |
+17 | impl ExecutionTelemetry {
+   | ----------------------- methods in this implementation
+...
+30 |     pub(super) fn affected(&self,g:&CsrStorage,root:NodeId,limit:usize,l:&Arc<ResourceLedger>,policy:&SelectionPolicy)->Result<Resul...
+   |                   ^^^^^^^^
+...
+43 |     pub(super) fn impact_order(&self,g:&CsrStorage,root:NodeId,limit:usize,l:&Arc<ResourceLedger>)->Result<Order,&'static str>{
+   |                   ^^^^^^^^^^^^
+
+warning: constant `K` is never used
+ --> src\kernel\evidence\adaptive_impact_order.rs:5:7
+  |
+5 | const K:usize=32;
+  |       ^
+
+warning: enum `Route` is never used
+ --> src\kernel\evidence\adaptive_impact_order.rs:7:17
+  |
+7 | pub(super) enum Route{Leaf,Stack,Dense}
+  |                 ^^^^^
+
+warning: enum `Order` is never used
+ --> src\kernel\evidence\adaptive_impact_order.rs:8:17
+  |
+8 | pub(super) enum Order{Inline{nodes:[NodeId;K],len:usize,route:Route},Heap{nodes:Vec<NodeId>,_lease:Reservation}}
+  |                 ^^^^^
+
+warning: methods `as_slice` and `route` are never used
+  --> src\kernel\evidence\adaptive_impact_order.rs:10:19
+   |
+ 9 | impl Order{
+   | ---------- methods in this implementation
+10 |     pub(super) fn as_slice(&self)->&[NodeId]{match self{Self::Inline{nodes,len,..}=>&nodes[..*len],Self::Heap{nodes,..}=>nodes}}
+   |                   ^^^^^^^^
+11 |     pub(super) fn route(&self)->Route{match self{Self::Inline{route,..}=>*route,Self::Heap{..}=>Route::Dense}}
+   |                   ^^^^^
+
+warning: function `stack_order` is never used
+  --> src\kernel\evidence\adaptive_impact_order.rs:14:4
+   |
+14 | fn stack_order(g:&CsrStorage,p:&Probe)->Result<Order,&'static str>{
+   |    ^^^^^^^^^^^
+
+warning: function `adaptive` is never used
+  --> src\kernel\evidence\adaptive_impact_order.rs:37:15
+   |
+37 | pub(super) fn adaptive(g:&CsrStorage,root:NodeId,limit:usize,l:&Arc<ResourceLedger>)->Result<Order,&'static str>{
+   |               ^^^^^^^^
+
+warning: function `id` is never used
+  --> src\kernel\evidence\adaptive_impact_order.rs:49:4
+   |
+49 | fn id(i:usize)->NodeId{NodeId::from_index(i).unwrap()}
+   |    ^^
+
+warning: function `graph` is never used
+  --> src\kernel\evidence\adaptive_impact_order.rs:50:4
+   |
+50 | fn graph(n:usize,r:usize,shape:usize)->CsrStorage{
+   |    ^^^^^
+
+warning: function `validate` is never used
+  --> src\kernel\evidence\adaptive_impact_order.rs:63:4
+   |
+63 | fn validate(g:&CsrStorage,root:NodeId,order:&[NodeId]){
+   |    ^^^^^^^^
+
+warning: constant `K` is never used
+ --> src\kernel\evidence\micro_probe_resume.rs:4:7
+  |
+4 | const K:usize=32;
+  |       ^
+
+warning: constant `EDGE_CAP` is never used
+ --> src\kernel\evidence\micro_probe_resume.rs:5:7
+  |
+5 | const EDGE_CAP:usize=128;
+  |       ^^^^^^^^
+
+warning: enum `Route` is never used
+ --> src\kernel\evidence\micro_probe_resume.rs:7:17
+  |
+7 | pub(super) enum Route{Inline,Sparse,Dense}
+  |                 ^^^^^
+
+warning: struct `Probe` is never constructed
+ --> src\kernel\evidence\micro_probe_resume.rs:8:19
+  |
+8 | pub(super) struct Probe{pub(super) nodes:[NodeId;K],pub(super) len:usize,pub(super) cursor:usize,pub(super) edge:usize,scanned:usize}
+  |                   ^^^^^
+
+warning: function `probe` is never used
+ --> src\kernel\evidence\micro_probe_resume.rs:9:15
+  |
+9 | pub(super) fn probe(g:&CsrStorage,root:NodeId,limit:usize)->Result<Probe,&'static str>{
+  |               ^^^^^
+
+warning: struct `Output` is never constructed
+  --> src\kernel\evidence\micro_probe_resume.rs:29:8
+   |
+29 | struct Output{nodes:Vec<NodeId>,_lease:Reservation}
+   |        ^^^^^^
+
+warning: enum `Nodes` is never used
+  --> src\kernel\evidence\micro_probe_resume.rs:30:6
+   |
+30 | enum Nodes{Inline(Probe),Heap(Output)}
+   |      ^^^^^
+
+warning: struct `ResultNodes` is never constructed
+  --> src\kernel\evidence\micro_probe_resume.rs:31:19
+   |
+31 | pub(super) struct ResultNodes{nodes:Nodes,pub(super) route:Route,discovered:usize,scanned:usize}
+   |                   ^^^^^^^^^^^
+
+warning: method `as_slice` is never used
+  --> src\kernel\evidence\micro_probe_resume.rs:33:19
+   |
+32 | impl ResultNodes{
+   | ---------------- method in this implementation
+33 |     pub(super) fn as_slice(&self)->&[NodeId]{match &self.nodes{Nodes::Inline(p)=>&p.nodes[..p.len],Nodes::Heap(o)=>&o.nodes}}
+   |                   ^^^^^^^^
+
+warning: function `allocated` is never used
+  --> src\kernel\evidence\micro_probe_resume.rs:35:4
+   |
+35 | fn allocated<T:Copy>(n:usize,value:T)->Result<Vec<T>,&'static str>{
+   |    ^^^^^^^^^
+
+warning: struct `Table` is never constructed
+  --> src\kernel\evidence\micro_probe_resume.rs:40:8
+   |
+40 | struct Table{slots:Vec<Option<NodeId>>,_lease:Reservation,len:usize}
+   |        ^^^^^
+
+warning: associated items `new`, `position`, and `insert` are never used
+  --> src\kernel\evidence\micro_probe_resume.rs:42:8
+   |
+41 | impl Table{
+   | ---------- associated items in this implementation
+42 |     fn new(n:usize,l:&Arc<ResourceLedger>)->Result<Self,&'static str>{
+   |        ^^^
+...
+47 |     fn position(&self,id:NodeId)->usize{
+   |        ^^^^^^^^
+...
+52 |     fn insert(&mut self,id:NodeId,l:&Arc<ResourceLedger>)->Result<bool,&'static str>{
+   |        ^^^^^^
+
+warning: method `permits` is never used
+  --> src\kernel\evidence\micro_probe_resume.rs:73:8
+   |
+72 | impl SelectionPolicy{
+   | -------------------- method in this implementation
+73 |     fn permits(&self,g:&CsrStorage,p:&Probe,bytes:usize)->bool{
+   |        ^^^^^^^
+
+warning: function `run` is never used
+  --> src\kernel\evidence\micro_probe_resume.rs:78:15
+   |
+78 | pub(super) fn run(g:&CsrStorage,root:NodeId,limit:usize,l:&Arc<ResourceLedger>,forced:Option<Route>)->Result<ResultNodes,&'static str>{
+   |               ^^^
+
+warning: function `run_policy` is never used
+  --> src\kernel\evidence\micro_probe_resume.rs:81:15
+   |
+81 | pub(super) fn run_policy(g:&CsrStorage,root:NodeId,limit:usize,l:&Arc<ResourceLedger>,forced:Option<Route>,policy:&SelectionPolicy)-...
+   |               ^^^^^^^^^^
+
+warning: function `resume_sparse` is never used
+   --> src\kernel\evidence\micro_probe_resume.rs:113:4
+    |
+113 | fn resume_sparse(g:&CsrStorage,p:&Probe,cap:usize,l:&Arc<ResourceLedger>)->Result<Vec<NodeId>,&'static str>{
+    |    ^^^^^^^^^^^^^
+
+warning: function `accounted_sparse` is never used
+   --> src\kernel\evidence\micro_probe_resume.rs:200:15
+    |
+200 | pub(super) fn accounted_sparse(g:&CsrStorage,root:NodeId,limit:usize,l:&Arc<ResourceLedger>)->Result<ResultNodes,&'static str>{
+    |               ^^^^^^^^^^^^^^^^
+
+warning: fields `limit` and `denied` are never read
+ --> src\kernel\evidence\resource_ledger.rs:5:5
+  |
+4 | pub(super) struct ResourceLedger {
+  |                   -------------- fields in this struct
+5 |     limit:usize,
+  |     ^^^^^
+6 |     reserved:AtomicUsize,
+7 |     denied:AtomicUsize,
+  |     ^^^^^^
+
+warning: methods `reserve`, `reserved`, `denied`, and `limit` are never used
+  --> src\kernel\evidence\resource_ledger.rs:22:19
+   |
+16 | impl ResourceLedger {
+   | ------------------- methods in this implementation
+...
+22 |     pub(super) fn reserve(self:&Arc<Self>,bytes:usize)->Option<Reservation>{
+   |                   ^^^^^^^
+...
+31 |     pub(super) fn reserved(&self)->usize{self.reserved.load(Ordering::Acquire)}
+   |                   ^^^^^^^^
+32 |     pub(super) fn denied(&self)->usize{self.denied.load(Ordering::Relaxed)}
+   |                   ^^^^^^
+33 |     pub(super) fn limit(&self)->usize{self.limit}
+   |                   ^^^^^
+
+warning: method `bytes` is never used
+  --> src\kernel\evidence\resource_ledger.rs:37:19
+   |
+36 | impl Reservation {
+   | ---------------- method in this implementation
+37 |     pub(super) fn bytes(&self)->usize{self.bytes}
+   |                   ^^^^^
+
+warning: struct `WorkspaceMemory` is never constructed
+ --> src\kernel\evidence\workspace_accounting.rs:6:19
+  |
+6 | pub(super) struct WorkspaceMemory {
+  |                   ^^^^^^^^^^^^^^^
+
+warning: function `mul` is never used
+  --> src\kernel\evidence\workspace_accounting.rs:13:4
+   |
+13 | fn mul(a:usize,b:usize)->Result<usize,&'static str>{
+   |    ^^^
+
+warning: function `add` is never used
+  --> src\kernel\evidence\workspace_accounting.rs:16:4
+   |
+16 | fn add(a:usize,b:usize)->Result<usize,&'static str>{
+   |    ^^^
+
+warning: function `dense_bfs_memory` is never used
+  --> src\kernel\evidence\workspace_accounting.rs:21:15
+   |
+21 | pub(super) fn dense_bfs_memory(nodes:usize,limit:usize)->Result<WorkspaceMemory,&'static str>{
+   |               ^^^^^^^^^^^^^^^^
+
+warning: function `dense_order_memory` is never used
+  --> src\kernel\evidence\workspace_accounting.rs:32:15
+   |
+32 | pub(super) fn dense_order_memory(nodes:usize,limit:usize)->Result<WorkspaceMemory,&'static str>{
+   |               ^^^^^^^^^^^^^^^^^^
+
+warning: function `zeroed` is never used
+ --> src\kernel\evidence\csr_dense_workspace.rs:4:4
+  |
+4 | fn zeroed<T: Copy>(n: usize, value: T) -> Result<Vec<T>, &'static str> {
+  |    ^^^^^^
+
+warning: function `mark` is never used
+  --> src\kernel\evidence\csr_dense_workspace.rs:11:4
+   |
+11 | fn mark(bits: &mut [u64], id: NodeId) -> bool {
+   |    ^^^^
+
+warning: methods `affected_dense`, `finish_dense`, `resume_dense`, `impact_order_dense`, and `finish_impact_order` are never used
+   --> src\kernel\evidence\csr_dense_workspace.rs:22:19
+    |
+ 20 | impl CsrStorage {
+    | --------------- methods in this implementation
+ 21 |     // FN-UEGDI-055: bitset BFS, budget bounds logical workspace payload.
+ 22 |     pub(super) fn affected_dense(&self, root: NodeId, limit: usize, budget: usize)
+    |                   ^^^^^^^^^^^^^^
+...
+ 40 |     fn finish_dense(&self, mut queue:Vec<NodeId>, mut bits:Vec<u64>, mut cursor:usize, cap:usize)
+    |        ^^^^^^^^^^^^
+...
+ 58 |     pub(super) fn resume_dense(&self, prefix:&[NodeId], cursor:usize, edge:usize, cap:usize, budget:usize)
+    |                   ^^^^^^^^^^^^
+...
+ 89 |     pub(super) fn impact_order_dense(&self, root: NodeId, limit: usize, budget: usize)
+    |                   ^^^^^^^^^^^^^^^^^^
+...
+101 |     pub(super) fn finish_impact_order(&self, affected:Vec<NodeId>)
+    |                   ^^^^^^^^^^^^^^^^^^^
+
+warning: associated items `from_rows` and `neighbors` are never used
+  --> src\kernel\evidence\csr_storage.rs:13:19
+   |
+10 | impl CsrStorage {
+   | --------------- associated items in this implementation
+...
+13 |     pub(super) fn from_rows<I, J>(
+   |                   ^^^^^^^^^
+...
+49 |     pub(super) fn neighbors(&self, id: NodeId) -> Option<&[NodeId]> {
+   |                   ^^^^^^^^^
+
+warning: associated function `from_graph` is never used
+  --> src\kernel\evidence\csr_storage.rs:90:19
+   |
+87 | impl CsrStorage {
+   | --------------- associated function in this implementation
+...
+90 |     pub(super) fn from_graph<R: super::registry_contract::RegistryContract>(
+   |                   ^^^^^^^^^^
+
+warning: associated items `new`, `lookup`, `resolve_owned`, `intern`, `memory_counts`, and `validate` are never used
+  --> src\kernel\evidence\registry_contract.rs:11:8
+   |
+ 7 | pub(super) trait RegistryContract {
+   |                  ---------------- associated items in this trait
+...
+11 |     fn new(limit: usize, budget: usize) -> Self where Self: Sized;
+   |        ^^^
+12 |     fn lookup(&self, key: &Self::Key) -> Option<NodeId>;
+   |        ^^^^^^
+13 |     fn resolve_owned(&self, id: NodeId) -> Option<Self::OwnedKey>;
+   |        ^^^^^^^^^^^^^
+...
+18 |     fn intern(&mut self, key: &Self::Key) -> Result<NodeId, &'static str>;
+   |        ^^^^^^
+19 |     /// Return logical identity bytes, reverse-vector capacity, map capacity.
+20 |     fn memory_counts(&self) -> (usize, usize, usize);
+   |        ^^^^^^^^^^^^^
+21 |     /// Verify mapping, dense ID range, limits and accounting.
+22 |     fn validate(&self) -> Result<usize, &'static str>;
+   |        ^^^^^^^^
+
+warning: type alias `NumericGraph` is never used
+  --> src\kernel\evidence\numeric_graph.rs:19:17
+   |
+19 | pub(super) type NumericGraph = SharedGraph<IdentityRegistry>;
+   |                 ^^^^^^^^^^^^
+
+warning: struct `SharedGraph` is never constructed
+  --> src\kernel\evidence\numeric_graph.rs:21:19
+   |
+21 | pub(super) struct SharedGraph<R: RegistryContract> {
+   |                   ^^^^^^^^^^^
+
+warning: associated function `new` is never used
+  --> src\kernel\evidence\numeric_graph.rs:34:12
+   |
+33 | impl<R: RegistryContract> SharedGraph<R> {
+   | ---------------------------------------- associated function in this implementation
+34 |     pub fn new(nodes: usize, edges: usize, bytes: usize) -> Self {
+   |            ^^^
+
+warning: associated function `from_batch` is never used
+  --> src\kernel\evidence\numeric_graph.rs:42:12
+   |
+40 | impl SharedGraph<IdentityRegistry> {
+   | ---------------------------------- associated function in this implementation
+41 |     /// Construct a private graph and publish it only after global DAG validation.
+42 |     pub fn from_batch<N: AsRef<str>, A: AsRef<str>, B: AsRef<str>>(
+   |            ^^^^^^^^^^
+
+warning: multiple associated items are never used
+   --> src\kernel\evidence\numeric_graph.rs:55:19
+    |
+ 53 | impl<R: RegistryContract> SharedGraph<R> {
+    | ---------------------------------------- associated items in this implementation
+ 54 |     // FN-UEGDI-041: shared batch construction with borrowed key projections.
+ 55 |     pub(super) fn build_batch<N, A, B>(
+    |                   ^^^^^^^^^^^
+...
+ 71 |     pub(super) fn finish_batch<A, B>(
+    |                   ^^^^^^^^^^^^
+...
+ 87 |     pub(super) fn insert_batch_resolved(&mut self, a: NodeId, b: NodeId) -> Result<(), &'static str> {
+    |                   ^^^^^^^^^^^^^^^^^^^^^
+...
+ 99 |     pub fn with_payload_budget(nodes: usize, edges: usize, bytes: usize, payload_budget: usize) -> Self {
+    |            ^^^^^^^^^^^^^^^^^^^
+...
+107 |     pub(super) fn dense_id(&self, key: &R::Key) -> Option<NodeId> {
+    |                   ^^^^^^^^
+...
+112 |     pub(super) fn node_count(&self) -> usize {
+    |                   ^^^^^^^^^^
+...
+116 |     fn check_payload(&self, extra: usize) -> Result<(), &'static str> {
+    |        ^^^^^^^^^^^^^
+...
+127 |     pub fn validate(&self) -> Result<(), &'static str> {
+    |            ^^^^^^^^
+...
+179 |     pub(super) fn validated_rows(&self) -> Result<impl Iterator<Item=impl Iterator<Item=NodeId> + '_> + '_, &'static str> {
+    |                   ^^^^^^^^^^^^^^
+...
+184 |     pub fn memory_report(&self) -> Result<MemoryReport, &'static str> {
+    |            ^^^^^^^^^^^^^
+...
+203 |     pub fn register(&mut self, name: &R::Key) -> Result<(), &'static str> {
+    |            ^^^^^^^^
+...
+209 |     pub(super) fn register_with(
+    |                   ^^^^^^^^^^^^^
+...
+228 |     fn reachable(&self, start: NodeId, target: NodeId) -> bool {
+    |        ^^^^^^^^^
+...
+245 |     fn affected_ids(&self, root: NodeId) -> HashSet<NodeId> {
+    |        ^^^^^^^^^^^^
+...
+256 |     pub fn affected(&self, root: &R::Key) -> HashSet<R::OwnedKey> {
+    |            ^^^^^^^^
+...
+263 |     pub fn impact_order(&self, root: &R::Key) -> Result<Vec<R::OwnedKey>, &'static str> {
+    |            ^^^^^^^^^^^^
+...
+289 |     pub fn set_rebuild_interval(&mut self, interval: usize) {
+    |            ^^^^^^^^^^^^^^^^^^^^
+...
+295 |     pub fn rebuild_topological_order(&mut self) -> Result<(), &'static str> {
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+332 |     fn insert_checked_edge(&mut self, a: NodeId, b: NodeId) -> Result<(), &'static str> {
+    |        ^^^^^^^^^^^^^^^^^^^
+...
+340 |     pub fn connect(&mut self, prerequisite: &R::Key, dependent: &R::Key) -> Result<(), &'static str> {
+    |            ^^^^^^^
+...
+348 |     pub(super) fn connect_resolved(&mut self, a: NodeId, b: NodeId) -> Result<(), &'static str> {
+    |                   ^^^^^^^^^^^^^^^^
+
+warning: associated items `from_index` and `index` are never used
+  --> src\kernel\evidence\interning.rs:7:19
+   |
+ 6 | impl NodeId {
+   | ----------- associated items in this implementation
+ 7 |     pub(super) fn from_index(index: usize) -> Result<Self, &'static str> {
+   |                   ^^^^^^^^^^
+...
+10 |     pub(super) fn index(self) -> usize { self.0 as usize }
+   |                   ^^^^^
+
+warning: methods `memory_counts` and `validate` are never used
+  --> src\kernel\evidence\interning.rs:25:19
+   |
+21 | impl IdentityRegistry {
+   | --------------------- methods in this implementation
+...
+25 |     pub(super) fn memory_counts(&self) -> (usize, usize, usize) {
+   |                   ^^^^^^^^^^^^^
+...
+30 |     pub(super) fn validate(&self) -> Result<usize, &'static str> {
+   |                   ^^^^^^^^
+
+warning: function `add` is never used
+  --> src\core_learning\mod.rs:35:4
+   |
+35 | fn add(counter: &AtomicU64, n: u64) {
+   |    ^^^
+
+warning: struct `CycleApproval` is never constructed
+  --> src\core_learning\mod.rs:41:19
+   |
+41 | pub(crate) struct CycleApproval {
+   |                   ^^^^^^^^^^^^^
+
+warning: struct `CycleReport` is never constructed
+  --> src\core_learning\mod.rs:49:19
+   |
+49 | pub(crate) struct CycleReport {
+   |                   ^^^^^^^^^^^
+
+warning: function `micros` is never used
+  --> src\core_learning\mod.rs:55:4
+   |
+55 | fn micros(start: Instant) -> u64 {
+   |    ^^^^^^
+
+warning: function `run_governed_evidence_cycle` is never used
+  --> src\core_learning\mod.rs:62:15
+   |
+62 | pub(crate) fn run_governed_evidence_cycle(
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: method `is_approved` is never used
+   --> src\core_learning\mod.rs:103:19
+    |
+102 | impl CycleApproval {
+    | ------------------ method in this implementation
+103 |     pub(crate) fn is_approved(&self) -> bool {
+    |                   ^^^^^^^^^^^
+
+warning: method `to_json` is never used
+   --> src\core_learning\mod.rs:109:19
+    |
+108 | impl CycleReport {
+    | ---------------- method in this implementation
+109 |     pub(crate) fn to_json(&self) -> String {
+    |                   ^^^^^^^
+
+warning: type alias `KbRow` is never used
+   --> src\core_learning\mod.rs:119:17
+    |
+119 | pub(crate) type KbRow = (String,String,String,String,String);
+    |                 ^^^^^
+
+warning: function `kb_graph` is never used
+   --> src\core_learning\mod.rs:123:15
+    |
+123 | pub(crate) fn kb_graph(book: &str, rows: &[KbRow])
+    |               ^^^^^^^^
+
+warning: function `run_kb_cycle` is never used
+   --> src\core_learning\mod.rs:160:15
+    |
+160 | pub(crate) fn run_kb_cycle(db: &crate::mysql::Mysql, approval: &CycleApproval,
+    |               ^^^^^^^^^^^^
+
+warning: function `run_kb_rows` is never used
+   --> src\core_learning\mod.rs:171:15
+    |
+171 | pub(crate) fn run_kb_rows(approval: &CycleApproval, generation: u64, book: &str,
+    |               ^^^^^^^^^^^
+
+warning: function `validate_kb_selections` is never used
+   --> src\core_learning\mod.rs:179:15
+    |
+179 | pub(crate) fn validate_kb_selections(selections: &[(&str,&str)]) -> Result<(), &'static str> {
+    |               ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `kb_multi_graph` is never used
+   --> src\core_learning\mod.rs:193:4
+    |
+193 | fn kb_multi_graph(batches: &[(String,Vec<KbRow>)])
+    |    ^^^^^^^^^^^^^^
+
+warning: function `run_kb_multi_cycle` is never used
+   --> src\core_learning\mod.rs:218:15
+    |
+218 | pub(crate) fn run_kb_multi_cycle(db: &crate::mysql::Mysql, approval: &CycleApproval,
+    |               ^^^^^^^^^^^^^^^^^^
+
+warning: enum `SkillAdminAction` is never used
+   --> src\core_learning\mod.rs:254:6
+    |
+254 | enum SkillAdminAction {
+    |      ^^^^^^^^^^^^^^^^
+
+warning: function `parse_skill_admin` is never used
+   --> src\core_learning\mod.rs:258:4
+    |
+258 | fn parse_skill_admin(root:&crate::json::Json,approval:&CycleApproval)->Result<SkillAdminAction,&'static str>{
+    |    ^^^^^^^^^^^^^^^^^
+
+warning: function `run_skill_admin` is never used
+   --> src\core_learning\mod.rs:275:15
+    |
+275 | pub(crate) fn run_skill_admin(db:&crate::mysql::Mysql,approval:&CycleApproval,root:&crate::json::Json)->Result<String,&'static str>{
+    |               ^^^^^^^^^^^^^^^
+
+warning: function `synthesize_kb_claim` is never used
+ --> src\core_learning\typed_synthesis.rs:5:15
+  |
+5 | pub(crate) fn synthesize_kb_claim(db: &crate::mysql::Mysql, approval: &CycleApproval,
+  |               ^^^^^^^^^^^^^^^^^^^
+
+warning: function `synthesize_kb_multi_claim` is never used
+  --> src\core_learning\typed_synthesis.rs:23:15
+   |
+23 | pub(crate) fn synthesize_kb_multi_claim(db:&crate::mysql::Mysql,approval:&CycleApproval,
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `run_typed_synthesis_cycle` is never used
+  --> src\core_learning\typed_synthesis.rs:46:15
+   |
+46 | pub(crate) fn run_typed_synthesis_cycle(db:&crate::mysql::Mysql,approval:&CycleApproval,
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `typed_synthesis_report_json` is never used
+  --> src\core_learning\typed_synthesis.rs:63:15
+   |
+63 | pub(crate) fn typed_synthesis_report_json(graph:&TypedGraph)->Result<String,&'static str> {
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `teacher_distillation_report_json` is never used
+   --> src\core_learning\typed_synthesis.rs:124:15
+    |
+124 | pub(crate) fn teacher_distillation_report_json(experiences:&[crate::kernel::evidence::experience_distillation::DistilledExperience]...
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `governed_skill_library_json` is never used
+   --> src\core_learning\typed_synthesis.rs:159:15
+    |
+159 | pub(crate) fn governed_skill_library_json(experiences:&[crate::kernel::evidence::experience_distillation::DistilledExperience],
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `serialize_skill_library` is never used
+   --> src\core_learning\typed_synthesis.rs:165:4
+    |
+165 | fn serialize_skill_library(calibrations:&[crate::kernel::evidence::skill_synthesis::TeacherCalibration],skills:&[crate::kernel::evi...
+    |    ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `discovery_and_capability_report_json` is never used
+   --> src\core_learning\typed_synthesis.rs:212:15
+    |
+212 | pub(crate) fn discovery_and_capability_report_json(graph:&TypedGraph,skills:&[crate::kernel::evidence::skill_synthesis::DistilledSk...
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `persisted_governed_skill_library_json` is never used
+   --> src\core_learning\typed_synthesis.rs:247:15
+    |
+247 | pub(crate) fn persisted_governed_skill_library_json(db:&crate::mysql::Mysql)->Result<String,&'static str>{
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: methods `deputy_kb_rows` and `deputy_kb_rows_bounded` are never used
+   --> src\mysql.rs:984:19
+    |
+980 | impl Mysql {
+    | ---------- methods in this implementation
+...
+984 |     pub(crate) fn deputy_kb_rows(&self, book: &str, approval: &str)
+    |                   ^^^^^^^^^^^^^^
+...
+990 |     fn deputy_kb_rows_bounded(&self, book: &str, approval: &str, remaining: usize)
+    |        ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: method `deputy_kb_rows_multi` is never used
+    --> src\mysql.rs:1307:19
+     |
+1304 | impl Mysql {
+     | ---------- method in this implementation
+...
+1307 |     pub(crate) fn deputy_kb_rows_multi(&self, selections: &[(&str,&str)])
+     |                   ^^^^^^^^^^^^^^^^^^^^
+
+warning: method `deputy_typed_sources` is never used
+    --> src\mysql.rs:1331:19
+     |
+1328 | impl Mysql {
+     | ---------- method in this implementation
+...
+1331 |     pub(crate) fn deputy_typed_sources(&self, book: &str, approval: &str)
+     |                   ^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `DEPUTY_LOAD_MAX` is never used
+    --> src\mysql.rs:1375:7
+     |
+1375 | const DEPUTY_LOAD_MAX:usize=4096;
+     |       ^^^^^^^^^^^^^^^
+
+warning: type alias `TeacherCounts` is never used
+    --> src\mysql.rs:1376:6
+     |
+1376 | type TeacherCounts=(u64,u64,u64);
+     |      ^^^^^^^^^^^^^
+
+warning: function `deputy_reliability` is never used
+    --> src\mysql.rs:1377:4
+     |
+1377 | fn deputy_reliability(s:u64,c:u64,u:u64)->u32 {
+     |    ^^^^^^^^^^^^^^^^^^
+
+warning: function `stored_skill_valid` is never used
+    --> src\mysql.rs:1401:4
+     |
+1401 | fn stored_skill_valid(s:&DistilledSkill)->bool {
+     |    ^^^^^^^^^^^^^^^^^^
+
+warning: function `deputy_skill_valid` is never used
+    --> src\mysql.rs:1406:4
+     |
+1406 | fn deputy_skill_valid(s:&DistilledSkill)->bool {
+     |    ^^^^^^^^^^^^^^^^^^
+
+warning: function `validate_distillation_batch` is never used
+    --> src\mysql.rs:1414:4
+     |
+1414 | fn validate_distillation_batch<'a>(approval:&CycleApproval,experiences:&'a [DistilledExperience],skills:&[DistilledSkill],discover...
+     |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: methods `persist_governed_distillation_batch`, `persist_distillation_with_sources`, `load_teacher_calibrations`, and `load_governed_skills` are never used
+    --> src\mysql.rs:1452:19
+     |
+1449 | impl Mysql {
+     | ---------- methods in this implementation
+...
+1452 |     pub(crate) fn persist_governed_distillation_batch(&self,approval:&CycleApproval,experiences:&[DistilledExperience],
+     |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+1456 |     pub(crate) fn persist_distillation_with_sources(&self,approval:&CycleApproval,experiences:&[DistilledExperience],
+     |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+1494 |     pub(crate) fn load_teacher_calibrations(&self)->Result<Vec<TeacherCalibration>,String>{
+     |                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+1505 |     pub(crate) fn load_governed_skills(&self,include_inactive:bool)->Result<Vec<DistilledSkill>,String>{
+     |                   ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `merge_persisted_skill` is never used
+    --> src\mysql.rs:1781:4
+     |
+1781 | fn merge_persisted_skill(tx:&mut mysql::Transaction<'_>,s:&DistilledSkill,books:&[String],complete:bool)->Result<(),String>{
+     |    ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `lifecycle_transition` is never used
+    --> src\mysql.rs:1801:4
+     |
+1801 | fn lifecycle_transition(from:&str,to:&str)->bool{
+     |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `PersistedSkillState` is never constructed
+    --> src\mysql.rs:1810:19
+     |
+1810 | pub(crate) struct PersistedSkillState{
+     |                   ^^^^^^^^^^^^^^^^^^^
+
+warning: methods `transition_skill_lifecycle`, `record_skill_runtime_outcome`, `invalidate_skills_for_book`, and `load_skill_lifecycle` are never used
+    --> src\mysql.rs:1814:19
+     |
+1813 | impl Mysql{
+     | ---------- methods in this implementation
+1814 |     pub(crate) fn transition_skill_lifecycle(&self,approval:&CycleApproval,skill_id:&EvidenceIdentity,next_state:&str)->Result<boo...
+     |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+1825 |     pub(crate) fn record_skill_runtime_outcome(&self,approval:&CycleApproval,skill_id:&EvidenceIdentity,succeeded:bool)->Result<bo...
+     |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+1838 |     pub(crate) fn invalidate_skills_for_book(&self,approval:&CycleApproval,book_id:&str)->Result<usize,String>{
+     |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+1844 |     pub(crate) fn load_skill_lifecycle(&self)->Result<Vec<PersistedSkillState>,String>{
+     |                   ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `valid_chunk_hash` is never used
+    --> src\mysql.rs:1877:4
+     |
+1877 | fn valid_chunk_hash(hash:&str)->bool{hash.len()==64&&hash.bytes().all(|b|b.is_ascii_digit()||(b'a'..=b'f').contains(&b))}
+     |    ^^^^^^^^^^^^^^^^
+
+warning: type alias `SkillAuditEvent` is never used
+    --> src\mysql.rs:1885:17
+     |
+1885 | pub(crate) type SkillAuditEvent=(u64,String,String,Option<String>,String,Option<u32>,u32,String,String);
+     |                 ^^^^^^^^^^^^^^^
+
+warning: methods `load_recent_skill_audit`, `register_skill_source_chunks`, and `invalidate_skills_for_changed_chunks` are never used
+    --> src\mysql.rs:1887:19
+     |
+1886 | impl Mysql{
+     | ---------- methods in this implementation
+1887 |     pub(crate) fn load_recent_skill_audit(&self)->Result<Vec<SkillAuditEvent>,String>{
+     |                   ^^^^^^^^^^^^^^^^^^^^^^^
+...
+1891 |     pub(crate) fn register_skill_source_chunks(&self,approval:&CycleApproval,skill:&EvidenceIdentity,chunks:&[(String,String,Strin...
+     |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+1917 |     pub(crate) fn invalidate_skills_for_changed_chunks(&self,approval:&CycleApproval,book_id:&str)->Result<usize,String>{
+     |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: methods `vector_book_ids` and `save_embedding_settings` are never used
+    --> src\mysql.rs:2151:19
+     |
+2150 | impl Mysql{
+     | ---------- methods in this implementation
+2151 |     pub(crate) fn vector_book_ids(&self)->Result<Vec<String>,String>{
+     |                   ^^^^^^^^^^^^^^^
+...
+2154 |     pub(crate) fn save_embedding_settings(&self,pairs:Vec<(&str,String)>,pending:&str)->Result<(),String>{
+     |                   ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: methods `register_model_version`, `record_model_evaluation`, and `promote_or_rollback_model_version` are never used
+    --> src\mysql.rs:2209:19
+     |
+2208 | impl Mysql{
+     | ---------- methods in this implementation
+2209 |     pub(crate) fn register_model_version(&self,v:&crate::model_evolution::ModelVersion)->Result<(),String>{
+     |                   ^^^^^^^^^^^^^^^^^^^^^^
+...
+2214 |     pub(crate) fn record_model_evaluation(&self,tag:&str,s:crate::model_evolution::QualityScores)->Result<(),String>{
+     |                   ^^^^^^^^^^^^^^^^^^^^^^^
+...
+2220 |     pub(crate) fn promote_or_rollback_model_version(&self,tag:&str)->Result<crate::model_evolution::Promotion,String>{
+     |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: methods `export_evolution_dataset`, `export_weekly_books_dataset`, and `export_nightly_experience_dataset` are never used
+    --> src\mysql.rs:2244:8
+     |
+2243 | impl Mysql{
+     | ---------- methods in this implementation
+2244 |     fn export_evolution_dataset(&self,dir:&std::path::Path,weekly:bool)->Result<crate::model_evolution::DatasetStats,String>{
+     |        ^^^^^^^^^^^^^^^^^^^^^^^^
+...
+2283 |     pub(crate) fn export_weekly_books_dataset(&self,dir:&std::path::Path)->Result<crate::model_evolution::DatasetStats,String>{sel...
+     |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2284 |     pub(crate) fn export_nightly_experience_dataset(&self,dir:&std::path::Path)->Result<crate::model_evolution::DatasetStats,Strin...
+     |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: method `save_with_pending` is never used
+  --> src\pipeline.rs:84:8
+   |
+62 | impl KBSettings {
+   | --------------- method in this implementation
+...
+84 |     fn save_with_pending(&self, db: &Mysql, pending:&str) -> Result<(), String> {
+   |        ^^^^^^^^^^^^^^^^^
+
+warning: method `apply_settings` is never used
+   --> src\pipeline.rs:200:19
+    |
+175 | impl Pipeline {
+    | ------------- method in this implementation
+...
+200 |     pub(crate) fn apply_settings(&self,s:KBSettings)->Result<bool,String>{
+    |                   ^^^^^^^^^^^^^^
+
+warning: `madar-model-core` (lib) generated 202 warnings (run `cargo fix --lib -p madar-model-core` to apply 2 suggestions)
+    Finished `release` profile [optimized] target(s) in 2m 01s

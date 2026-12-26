@@ -1,0 +1,184 @@
+{% extends 'chat/base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block main %}
+<header><strong>{{ title }}</strong><a class="tag" href="{% url 'home' %}">Home</a></header>
+<section class="workspace core-page">
+{% if error %}<p role="alert" class="error">{{ error|capfirst }}</p>{% endif %}
+{% if report %}<details open class="panel"><summary>Result</summary><pre dir="auto">{{ report }}</pre></details>{% endif %}
+{% if page == 'answers' %}
+<form class="panel" method="get">
+  <label>Active book<select name="book" required>
+    <option value="">Select a source</option>
+    {% for item in overview.books %}<option value="{{ item.id }}" {% if book == item.id %}selected{% endif %}>{{ item.title }} · {{ item.chunks }} passages</option>{% endfor %}
+  </select></label><button>Show passages</button>
+</form>
+{% if book %}
+<form class="panel" method="post">{% csrf_token %}
+  <input type="hidden" name="book" value="{{ book }}">
+  <label>Question<textarea name="question" dir="auto" maxlength="1200" required></textarea></label>
+  <label>Language<select name="language"><option>fa-AF</option><option>en</option><option>ar</option><option>ps</option></select></label>
+  <fieldset class="entries"><legend>Choose the exact passage that answers the question</legend>
+    {% for row in passages %}<label class="choice"><input type="radio" name="chunk" value="{{ row.id }}" required><span dir="auto">{{ row.text }} <small>Page {{ row.page }}</small></span></label>
+    {% empty %}<p>No passages available.</p>{% endfor %}
+  </fieldset>
+  {% if passages %}<button name="action" value="draft">Save draft</button>{% endif %}
+</form>
+{% endif %}
+{% for entry in overview.entries %}
+<article class="panel">
+  <strong dir="auto">{{ entry.question }}</strong><small>{{ entry.status }} · {{ entry.language }}</small>
+  <p dir="auto">{{ entry.answer }}</p>
+  {% if entry.status == 'approved' %}
+  <form method="post">{% csrf_token %}<input type="hidden" name="entry" value="{{ entry.id }}">
+    <button class="danger" name="action" value="revoke" onclick="return confirm('Withdraw approval and invalidate skills linked to the source book?')">Withdraw approval</button>
+  </form>
+  {% elif entry.status == 'draft' %}
+  <form method="post">{% csrf_token %}<input type="hidden" name="entry" value="{{ entry.id }}">
+    <button name="action" value="approve">Approve this answer</button>
+  </form>
+  {% endif %}
+</article>
+{% empty %}<p class="muted">No reviewed questions yet. Choose a book to create a draft.</p>{% endfor %}
+{% elif page == 'verification' %}
+<form class="panel" method="get">
+<label>Source for model review<select name="book" required>
+{% for item in overview.books %}<option value="{{ item.id }}" {% if book == item.id %}selected{% endif %}>{{ item.title }}</option>{% endfor %}
+</select></label><button>Show passages</button></form>
+{% if book %}
+<form class="panel" method="post">{% csrf_token %}
+<input type="hidden" name="book" value="{{ book }}">
+<label>Question<textarea name="question" dir="auto" maxlength="1200" required></textarea></label>
+<label>Proposed answer with citation [1]<textarea name="candidate" dir="auto" maxlength="2000" required></textarea></label>
+<fieldset class="entries"><legend>Passage [1]</legend>
+{% for row in passages %}<label class="choice"><input type="radio" name="chunk" value="{{ row.id }}" required><span dir="auto">{{ row.text }}</span></label>{% endfor %}
+</fieldset>
+<button name="action" value="verify">Review with the loaded model</button>
+</form>
+{% endif %}
+<form method="post" class="panel">{% csrf_token %}
+  <label>Exact question<textarea dir="auto" name="question" required maxlength="1200"></textarea></label>
+  <button name="action" value="verify">Check approval and source</button>
+  <button name="action" value="similar_questions">Find similar wording</button>
+</form>
+{% elif page == 'resources' or page == 'diagnostics' %}
+<div class="panel">
+  <h2>{{ overview.runtime.model|default:'Local runtime' }}</h2>
+  <p>{{ overview.runtime.state|default:'Supervisor unavailable' }}</p>
+  <dl><dt>CPU</dt><dd>{{ overview.runtime.cpu_percent|default_if_none:'—' }} %</dd>
+  <dt>RAM (bytes)</dt><dd>{{ overview.runtime.ram_bytes|default_if_none:'—' }}</dd>
+  <dt>Threads</dt><dd>{{ overview.runtime.threads }}</dd><dt>GPU layers</dt><dd>{{ overview.runtime.gpu }}</dd>
+  <dt>Context</dt><dd>{{ overview.runtime.context }}</dd>
+<dt>Supervisor peak RAM (bytes)</dt><dd>{{ overview.resource_samples.core.peak_sampled_rss|default:'—' }}</dd>
+<dt>Samples</dt><dd>{{ overview.resource_samples.core.samples|default:'—' }}</dd></dl>
+  <a class="primary" href="{% url 'model-control' %}">Model settings</a>
+  <a class="primary" href="{% url 'knowledge-base' %}?tab=core-settings">Knowledge settings</a>
+</div>
+{% if page == 'diagnostics' %}<div class="panel"><h2>Kernel status for this request</h2><pre>{{ details }}</pre></div>{% endif %}
+{% elif page == 'benchmarks' %}
+<form method="post" class="panel">{% csrf_token %}
+<label>Benchmark<select name="kind"><option value="faiss">FAISS retrieval</option><option value="moka">Cache</option><option value="snapshot">Snapshot recovery</option><option value="concurrency">Atomic publication</option></select></label>
+<label class="choice"><input type="checkbox" name="experiment_approved" value="yes" required>Authorize this benchmark</label>
+<button name="action" value="benchmark">Start benchmark</button>
+{% if overview.benchmark_status.running %}<p>Benchmark running</p>{% endif %}
+<a href="{% url 'core-operations' 'benchmarks' %}">Refresh results</a>
+</form>
+{% elif page == 'evaluation' or page == 'optimization' %}
+<form class="panel" method="post">{% csrf_token %}
+  <label>Reviewed data (JSON)<textarea name="samples" rows="6" required maxlength="8192"
+  {% if page == 'evaluation' %}placeholder='[{"confidence":0.9,"correct":true}]'{% else %}placeholder='[{"cost":2,"risk_upper":0.03,"gain_lower":0.4,"evidence_valid":true,"validated":true,"mandatory":false}]'{% endif %}></textarea></label>
+  {% if page == 'evaluation' %}<button name="action" value="calibrate">Calculate calibration</button>
+  {% else %}<button name="action" value="compare">Compare candidates offline</button>{% endif %}
+</form>
+{% elif page == 'datasets' %}
+<form method="post" class="panel">{% csrf_token %}
+  <p>Export local training and evaluation files to state/datasets. Each export uses a new directory.</p>
+  <label class="choice"><input type="checkbox" name="export_approved" value="yes" required>Authorize this export</label>
+  <div class="actions"><button name="action" value="weekly_books">Active books</button>
+  <button name="action" value="nightly_experience">Approved answers</button></div>
+</form>
+{% elif page == 'evolution' %}
+<div class="panel"><p>Registry review uses measured scores. Automatic training is disabled.</p>
+<details><summary>Register model artifacts</summary>
+<form method="post">{% csrf_token %}
+<label>Version tag<input name="tag" required placeholder="madar-v001-20261226"></label>
+<label>Parent version<input name="parent"></label>
+<label>Track<select name="track"><option>weekly_books</option><option>nightly_experience</option></select></label>
+<label>Base model<input name="base" required placeholder="Qwen/…"></label>
+<label>Weights filename in models<input name="weights" required></label><label>GGUF filename in models<input name="gguf" required></label>
+<label>Dataset digest<input name="digest" required></label><label>Sample count<input name="count" type="number" min="1" required></label>
+<label>Language mix in parts per million · Persian<input name="fa_af" type="number" required></label>
+<label>English<input name="en" type="number" required></label><label>Arabic<input name="ar" type="number" required></label>
+{% include 'core_review.html' %}
+<button name="action" value="register_version">Register</button>
+</form></details></div>
+{% for version in status.versions %}
+<article class="panel"><h2>{{ version.tag }}</h2><p>{{ version.status }} · {{ version.track }}</p>
+{% if version.status == 'training' or version.status == 'evaluating' %}
+<form method="post">{% csrf_token %}<input type="hidden" name="tag" value="{{ version.tag }}">
+{% if version.status == 'training' %}
+<label>Evaluation score (ppm)<input name="score" type="number" min="0" max="1000000" required></label>
+<label>Reasoning score (ppm)<input name="reasoning" type="number" min="0" max="1000000" required></label>
+{% else %}<p>Evaluation {{ version.score }} · Reasoning {{ version.reasoning }}</p>{% endif %}
+{% include 'core_review.html' %}
+{% if version.status == 'training' %}<button name="action" value="evaluate_version">Record evaluation</button>
+{% else %}<button name="action" value="promote_version">Apply registry decision</button>{% endif %}
+</form>{% endif %}</article>
+{% empty %}<p>No registered versions.</p>{% endfor %}
+{% elif page == 'skills' %}
+{% for skill in status.lifecycle %}
+<form class="panel" method="post">{% csrf_token %}
+<strong>{{ skill.lifecycle_state }}</strong><small>{{ skill.skill_id }}</small>
+<input type="hidden" name="skill_id" value="{{ skill.skill_id }}">
+{% include 'core_review.html' %}
+<label>Next state<select name="next_state"><option>active</option><option>needs_review</option></select></label>
+<button name="action" value="skill_lifecycle">Change state</button>
+</form>
+<form class="panel" method="post">{% csrf_token %}
+<input type="hidden" name="skill_id" value="{{ skill.skill_id }}">
+<label>Reviewed outcome<select name="succeeded"><option value="yes">Success</option><option value="no">Failure</option></select></label>
+{% include 'core_review.html' %}
+<button name="action" value="skill_feedback">Record feedback</button>
+</form>
+{% empty %}<p>No skills have been saved.</p>{% endfor %}
+{% elif page == 'provenance' %}
+<form class="panel" method="post">{% csrf_token %}
+<label>Source<select name="book" required>{% for book in overview.books %}<option value="{{ book.id }}">{{ book.title }}</option>{% endfor %}</select></label>
+{% include 'core_review.html' %}
+<button name="action" value="source_check">Check changed passages</button>
+<button class="danger" name="action" value="invalidate_book_skills" onclick="return confirm('Invalidate all skills derived from this book?')">Invalidate source skills</button>
+</form>
+{% elif page == 'memory' %}
+<div class="panel"><h2>Stored skills and calibration</h2><p>Review saved provenance, outcomes and lifecycle events below.</p></div>
+{% else %}
+<form method="post" class="panel">{% csrf_token %}
+  <fieldset class="entries"><legend>Reviewed sources · one approved answer per book</legend>
+  {% for item in overview.entries %}{% if item.status == 'approved' %}
+    <label class="choice"><input type="checkbox" name="entries" value="{{ item.id }}"><span dir="auto">{{ item.question }}<small>{{ item.answer }}</small></span></label>
+  {% endif %}{% endfor %}
+  </fieldset>
+  <a href="{% url 'core-operations' 'answers' %}">Manage approved answers</a>
+  {% if page == 'experience' %}
+    <label>Teacher model<input name="teacher" required></label>
+    <label>Teacher version<input name="version" required></label>
+    <label>Target claim ID<input name="target" required></label>
+    <label>Premise IDs separated by spaces<textarea name="premises" required></textarea></label>
+    <label>Reviewed reasoning summary<textarea name="summary" required dir="auto"></textarea></label>
+    <a href="{% url 'core-operations' 'reasoning' %}">Find claim IDs in a synthesis report</a>
+    <label class="choice"><input type="checkbox" name="persist" value="yes">Save reviewed experience and skills</label>
+  {% endif %}
+  {% include 'core_review.html' %}
+  {% if page == 'experience' %}<button name="action" value="distill">Evaluate experience</button>
+  {% elif page == 'experiments' %}<button name="action" value="experiment">Run bounded experiment</button>
+  {% elif page == 'reasoning' %}<button name="action" value="synthesis">Analyze evidence</button>
+    <details><summary>Review an explicit contradiction</summary>
+    <label>First claim ID<input name="from"></label>
+    <label>Second claim ID<input name="to"></label>
+    <button name="action" value="contradiction">Analyze contradiction</button></details>
+  {% elif page == 'discovery' %}<button name="action" value="discovery">Explore connections</button>{% endif %}
+</form>
+{% endif %}
+{% if page != 'answers' and page != 'verification' and page != 'diagnostics' and page != 'resources' %}
+<details class="panel" {% if page == 'memory' %}open{% endif %}><summary>Stored results and status</summary><pre>{{ details }}</pre></details>
+{% endif %}
+</section>
+{% endblock %}

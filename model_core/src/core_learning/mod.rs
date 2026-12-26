@@ -171,6 +171,7 @@ pub(crate) fn run_kb_cycle(db: &crate::mysql::Mysql, approval: &CycleApproval,
 pub(crate) fn run_kb_rows(approval: &CycleApproval, generation: u64, book: &str,
     rows: &[KbRow], limit: usize) -> Result<CycleReport, &'static str> {
     let (names,edges) = kb_graph(book,rows)?;
+    crate::kernel::evidence::validate_dependencies(&names, &edges, &[0])?;
     let refs: Vec<&str> = names.iter().map(String::as_str).collect();
     let relations: Vec<(&str,&str)> = edges.iter().map(|&(a,b)| (refs[a],refs[b])).collect();
     run_governed_evidence_cycle(approval,generation,&refs,&relations,&[0],limit)
@@ -222,6 +223,7 @@ pub(crate) fn run_kb_multi_cycle(db: &crate::mysql::Mysql, approval: &CycleAppro
     validate_kb_selections(selections)?;
     let batches = db.deputy_kb_rows_multi(selections).map_err(|_| "KB batch read failed")?;
     let (names,edges,roots) = kb_multi_graph(&batches)?;
+    crate::kernel::evidence::validate_dependencies(&names, &edges, &roots)?;
     let refs: Vec<&str> = names.iter().map(String::as_str).collect();
     let relations: Vec<(&str,&str)> = edges.iter().map(|&(a,b)|(refs[a],refs[b])).collect();
     run_governed_evidence_cycle(approval,generation,&refs,&relations,&roots,limit)

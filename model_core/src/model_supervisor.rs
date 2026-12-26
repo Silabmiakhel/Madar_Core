@@ -48,6 +48,27 @@ impl State {
         self.refresh();
         match v["action"].as_str(){
             Some("status")=>{},
+            Some("metrics") => {
+                return Ok(json!({"protocol":1,"core":serde_json::from_str::<Value>(
+                    &crate::resource_metrics::json()).map_err(|_|"metrics_failed")?}));
+            }
+            Some("benchmark") => {
+                let kind = v["kind"].as_str().ok_or("invalid_benchmark")?;
+                if !matches!(kind, "faiss" | "moka" | "snapshot" | "concurrency") {
+                    return Err("benchmark_unavailable");
+                }
+                let reviewer = v["reviewer"].as_str().ok_or("invalid_reviewer")?;
+                let db = crate::mysql::Mysql::new().map_err(|_|"database_unavailable")?;
+                crate::benchmark_manager::start(kind, reviewer, std::sync::Arc::new(db))
+                    .map_err(|_|"benchmark_failed")?;
+                return Ok(json!({"protocol":1,"status":"started","kind":kind}));
+            }
+            Some("benchmark_status") => {
+                let db = crate::mysql::Mysql::new().map_err(|_|"database_unavailable")?;
+                let report = crate::benchmark_manager::status_json(&db);
+                let report: Value = serde_json::from_str(&report).map_err(|_|"benchmark_failed")?;
+                return Ok(json!({"protocol":1,"running":report["running"]}));
+            }
             Some("load")=>self.start(v["model"].as_str().ok_or("invalid_model")?,key)?,
             Some("unload")=>self.stop()?,
             Some("restart")=>{let name=self.name.clone().ok_or("no_active_model")?;self.stop()?;self.start(&name,key)?;},
@@ -65,6 +86,7 @@ impl State {
 impl Drop for State {fn drop(&mut self){let _=self.stop();}}
 pub fn run()->Result<(), &'static str>{
     let key=token()?;
+    crate::resource_metrics::start();
     let listener=TcpListener::bind(ADDRESS).map_err(|_|"supervisor_port_busy")?;
     let settings=Settings::load(&Settings::path())?;
     let mut state=State{child:None,name:None,threads:settings.threads,context:settings.context,gpu:settings.gpu,system:System::new()};

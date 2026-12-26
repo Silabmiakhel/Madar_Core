@@ -29,3 +29,17 @@ html,body{height:100%;overflow:hidden}
 .composer .apply-model{width:auto;height:auto;padding:8px 10px;white-space:nowrap;font-size:12px;background:#242a34;color:#dce3ed;border:1px solid #48515f;border-radius:9px}
 .composer .apply-model:disabled{cursor:not-allowed}
 @media(max-width:700px){.chat-top-actions{gap:7px;padding:8px 16px 0}.chat-top-actions .new{font-size:11px;padding:6px 8px}.composer{padding:10px}.composer-tools{gap:7px}.model-picker{gap:5px}.model-picker select{flex:1;width:1px}.model-picker select,.composer .apply-model{font-size:11px;padding:7px 5px}}
+
+.core-menu summary{cursor:pointer;color:#a5dfd1;padding:11px 13px}
+.core-menu a{display:block;font-size:13px;margin:2px 0 2px 8px}
+.core-page form{display:grid;gap:12px}
+.core-page label{display:grid;gap:6px}
+.core-page select,.core-page textarea{font:inherit;color:inherit;background:#11171f;padding:10px;border-radius:8px;border:1px solid #43505f;max-width:100%;width:100%}
+.core-page .choice{display:flex;align-items:flex-start;gap:10px;line-height:1.55}
+.core-page fieldset{border:1px solid #39424f;border-radius:12px;display:grid;gap:8px;min-width:0}
+.core-page pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#10151c;border-radius:10px;padding:14px;font-size:13px;line-height:1.6}
+.core-page summary{cursor:pointer;color:#9be6d6}
+.core-page button{justify-self:start}
+.core-page article{overflow-wrap:anywhere}
+.core-page .entries{max-height:360px;overflow:auto}
+@media(max-width:700px){.core-menu{flex:none}.core-menu[open]{position:fixed;z-index:4;top:50px;left:10px;right:10px;max-height:70dvh;overflow:auto;background:#191c23;border:1px solid #48515f;border-radius:12px}}

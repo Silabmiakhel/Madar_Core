@@ -7,6 +7,7 @@
 <p>Ask a question, manage your library or switch local models.</p>
 <a class="primary" href="{% url 'model-chat' %}">Open Chat &nbsp; ↗</a></div>
 <svg viewBox="0 0 330 210" aria-hidden="true"><g transform="translate(165,105)" fill="none" stroke="currentColor">{% for n in '123456789012345678901234567890123456' %}<ellipse rx="136" ry="48" transform="rotate({% widthratio forloop.counter 36 180 %})"/>{% endfor %}</g></svg></div>
+{% if request.user.is_superuser %}<a class="primary" href="{% url 'core-operations' 'answers' %}">Core operations</a>{% endif %}
 <div class="cards">
 <a href="{% url 'model-chat' %}"><span>01 / TALK</span><h2>Chat</h2><p>Send a message and review your conversation.</p><b>{% if runtime.state == 'ready' %}Model ready{% else %}{{ runtime.state|default:'Supervisor offline'|capfirst }}{% endif %} ↗</b></a>
 <a href="{% url 'knowledge-base' %}"><span>02 / SOURCES</span><h2>Knowledge Base</h2><p>Upload books, check indexing and manage retrieval.</p><b>{% if registry_error %}Registry unavailable{% else %}{{ book_count }} resources · {{ indexed }} indexed{% endif %} ↗</b></a>

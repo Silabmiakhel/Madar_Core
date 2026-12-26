@@ -223,3 +223,31 @@ mod governed_policy_tests {
         assert_eq!(update_policy(*old), Ok(version + 2));
     }
 }
+
+// Check the incremental graph independently of the batch snapshot builder.
+pub(crate) fn validate_dependencies(names:&[String], edges:&[(usize,usize)], roots:&[usize])
+    -> Result<(), &'static str> {
+    use crate::kernel::evidence::numeric_graph::NumericGraph;
+    let mut graph = NumericGraph::with_payload_budget(names.len(),edges.len(),64*1024*1024,64*1024*1024);
+    for (index,name) in names.iter().enumerate() {
+        graph.register(name)?;
+        if graph.dense_id(name).map(|id|id.index()) != Some(index) {
+            return Err("graph identity mismatch");
+        }
+    }
+    graph.set_rebuild_interval(128);
+    for &(a,b) in edges { graph.connect(&names[a], &names[b])?; }
+    graph.rebuild_topological_order()?;
+    graph.validate()?;
+    let mut count = 0;
+    for &root in roots {
+        let affected = graph.affected(&names[root]);
+        let ordered = graph.impact_order(&names[root])?;
+        if affected.len()!=ordered.len() || !ordered.iter().all(|n|affected.contains(n)) {
+            return Err("impact coverage mismatch");
+        }
+        count += ordered.len();
+    }
+    if count != names.len() { return Err("incomplete graph coverage"); }
+    Ok(())
+}
