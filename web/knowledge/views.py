@@ -5,15 +5,38 @@ from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseBadRequest
 from django.shortcuts import render, redirect
 from django.views.decorators.http import require_http_methods
-from .bridge import registry, upload, book_control
+from django.views.decorators.csrf import csrf_protect
+from .bridge import registry, upload, book_control, get_kb_embedding_settings, save_kb_embedding_settings
 
 
-@staff_member_required(login_url='login')
+@csrf_protect
 @require_http_methods(['GET','POST'])
 def knowledge_base(request):
-    tab = 'vectors' if request.GET.get('tab') == 'vectors' else 'resources'
+    if request.user.is_authenticated and not (request.user.is_active and request.user.is_staff):
+        raise PermissionDenied
+    if not request.user.is_authenticated:
+        return staff_member_required(login_url='login')(lambda req: None)(request)
+    tab = request.GET.get('tab', 'resources')
+    if tab not in ('resources', 'vectors', 'core-settings'):
+        tab = 'resources'
     if request.method == 'POST':
         action = request.POST.get('action','upload')
+        if action == 'save_embedding_settings':
+            if request.POST.get('confirm_stopped') != 'yes':
+                messages.error(request, 'Explicit confirmation that all other core services are stopped is required.')
+            else:
+                payload = {key: request.POST.get(key, '').strip() for key in
+                           ('embedding_model', 'embedding_model_id', 'embedding_version', 'embedding_model_path')}
+                payload['embedding_model_path'] = payload['embedding_model_path'] or None
+                result = save_kb_embedding_settings(payload, confirm_stopped=True)
+                if result.get('status') == 'ok':
+                    messages.success(request, 'Embedding settings saved. Reindex required: ' +
+                                     ('Yes' if result.get('reindex_required') else 'No'))
+                    if result.get('runtime_supported') is False:
+                        messages.warning(request, 'External embedding runtime is not supported yet.')
+                else:
+                    messages.error(request, 'Embedding settings could not be saved. Check core availability and settings.')
+            return redirect(request.path + '?tab=core-settings')
         if not request.user.is_superuser:
             raise PermissionDenied
         if action == 'upload':
@@ -43,6 +66,11 @@ def knowledge_base(request):
             error = result.get('error', 'Operation failed')
             messages.error(request, errors.get(error, error))
         return redirect(request.path + '?tab=' + tab)
+    if tab == 'core-settings':
+        data = get_kb_embedding_settings()
+        return render(request, 'knowledge/index.html', dict(section='knowledge', tab=tab,
+                      core_settings=data.get('settings', {}), core_status=data,
+                      core_error=data.get('error')))
     data = registry()
     books = data.get('books',[])
     if tab == 'vectors':

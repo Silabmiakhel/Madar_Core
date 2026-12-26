@@ -1,7 +1,36 @@
 {% extends "chat/base.html" %}{% block title %}Knowledge Base{% endblock %}{% block main %}
 <header><strong>Knowledge Base</strong><a class="tag" href="?tab={{ tab }}">Refresh ↻</a></header>
-<section class="workspace"><nav class="tabs"><a href="?tab=resources" {% if tab == 'resources' %}aria-current="page"{% endif %}>Resources</a><a href="?tab=vectors" {% if tab == 'vectors' %}aria-current="page"{% endif %}>Vectorized Books</a></nav>
+<section class="workspace"><nav class="tabs"><a href="?tab=resources" {% if tab == 'resources' %}aria-current="page"{% endif %}>Resources</a><a href="?tab=vectors" {% if tab == 'vectors' %}aria-current="page"{% endif %}>Vectorized Books</a><a href="?tab=core-settings" {% if tab == 'core-settings' %}aria-current="page"{% endif %}>Core Settings</a></nav>
 {% for m in messages %}<p class="{{ m.tags }}" role="status">{{ m }}</p>{% endfor %}
+{% if tab == 'core-settings' %}
+<h1>Core Settings</h1>
+{% if core_error %}<p class="error" role="alert">Core settings unavailable · {{ core_error }}</p>
+{% else %}
+<div class="panel">
+<h2>Current embedding settings</h2>
+<dl>
+<dt>Model</dt><dd>{{ core_settings.embedding_model }}</dd>
+<dt>Model ID</dt><dd>{{ core_settings.embedding_model_id }}</dd>
+<dt>Version</dt><dd>{{ core_settings.embedding_version }}</dd>
+<dt>Path</dt><dd>{{ core_settings.embedding_model_path|default_if_none:"Local embedding" }}</dd>
+<dt>Reindex required</dt><dd>{{ core_status.reindex_required|yesno:"Yes,No,Unknown" }}</dd>
+<dt>Runtime supported</dt><dd>{{ core_status.runtime_supported|yesno:"Yes,No,Unknown" }}</dd>
+</dl>
+</div>
+<form class="panel" method="post" action="?tab=core-settings">
+{% csrf_token %}
+<input type="hidden" name="action" value="save_embedding_settings">
+<h2>Edit embedding settings</h2>
+<p><label for="embedding_model">Model</label> <input id="embedding_model" name="embedding_model" maxlength="128" required value="{{ core_settings.embedding_model }}"></p>
+<p><label for="embedding_model_id">Model ID</label> <input id="embedding_model_id" name="embedding_model_id" maxlength="128" required value="{{ core_settings.embedding_model_id }}"></p>
+<p><label for="embedding_version">Version</label> <input id="embedding_version" name="embedding_version" maxlength="128" required value="{{ core_settings.embedding_version }}"></p>
+<p><label for="embedding_model_path">Path (empty for local embedding)</label> <input id="embedding_model_path" name="embedding_model_path" maxlength="4096" value="{{ core_settings.embedding_model_path|default_if_none:'' }}"></p>
+<p class="muted">Stop all other core processes before saving. This confirmation does not stop or verify services. External embedding runtime is not supported yet.</p>
+<p><label><input type="checkbox" name="confirm_stopped" value="yes" required> I confirm all other core services are stopped.</label></p>
+<button class="primary" type="submit">Save settings</button>
+</form>
+{% endif %}
+{% else %}
 {% if tab == 'resources' %}<h1>Resources</h1><h2>Upload documents</h2>
 {% if request.user.is_superuser %}<form class="panel modelrow" method="post" enctype="multipart/form-data">{% csrf_token %}<div><label for="book"><strong>Upload a book</strong></label><small>Text PDF, DOCX or UTF-8 TXT · Up to 10 MiB</small></div><div class="actions"><input id="book" type="file" name="file" accept=".pdf,.docx,.txt" required><button class="primary">Upload</button></div></form>{% endif %}
 {% else %}<h1>Vectorized Books</h1><p class="muted">Verify compares the saved FAISS index with the stored vectors. Disabled books are excluded from retrieval.</p>{% endif %}
@@ -28,4 +57,5 @@
 </details>
 {% endif %}{% endif %}{% endif %}</article>
 {% empty %}<div class="panel muted">{% if tab == 'vectors' %}No books have finished indexing yet.{% else %}Your library is empty. Upload a book to get started.{% endif %}</div>{% endfor %}{% endif %}
+{% endif %}
 </section>{% endblock %}

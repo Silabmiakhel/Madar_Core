@@ -64,3 +64,56 @@ class KnowledgeTests(TestCase):
             self.assertContains(response,reverse(section))
         self.client.logout()
         self.assertRedirects(self.client.get('/'),'/login/?next=/')
+
+
+class CoreSettingsTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user('settings_operator', is_staff=True)
+        self.client.force_login(self.user)
+        self.url = reverse('knowledge-base') + '?tab=core-settings'
+        self.payload = dict(embedding_model='local-hash-embed',
+                            embedding_model_id='local-blake2b-128',
+                            embedding_version='1.0', embedding_model_path='')
+        self.status = dict(protocol=1, status='ok', settings=self.payload,
+                           reindex_required=True, runtime_supported=True)
+
+    @patch('knowledge.views.get_kb_embedding_settings')
+    def test_display(self, get):
+        get.return_value = self.status
+        response = self.client.get(self.url)
+        self.assertContains(response, 'Core Settings')
+        self.assertContains(response, 'local-blake2b-128')
+        self.assertContains(response, 'Reindex required')
+        self.assertContains(response, 'Runtime supported')
+        self.assertContains(response, 'confirm_stopped')
+
+    @patch('knowledge.views.save_kb_embedding_settings')
+    @patch('knowledge.views.get_kb_embedding_settings')
+    def test_nonstaff_forbidden(self, get, save):
+        self.user.is_staff = False
+        self.user.save()
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+        self.assertEqual(self.client.post(self.url, {'action': 'save_embedding_settings',
+                                                    'confirm_stopped': 'yes', **self.payload}).status_code, 403)
+        get.assert_not_called()
+        save.assert_not_called()
+
+    @patch('knowledge.views.save_kb_embedding_settings')
+    @patch('knowledge.views.get_kb_embedding_settings')
+    def test_csrf_and_save(self, get, save):
+        from django.test import Client
+        get.return_value = self.status
+        save.return_value = dict(status='ok', reindex_required=True, runtime_supported=True)
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.user)
+        data = {'action': 'save_embedding_settings', **self.payload}
+        self.assertEqual(client.post(self.url, {**data, 'confirm_stopped': 'yes'}).status_code, 403)
+        save.assert_not_called()
+        client.get(self.url)
+        token = client.cookies['csrftoken'].value
+        self.assertEqual(client.post(self.url, {**data, 'csrfmiddlewaretoken': token}).status_code, 302)
+        save.assert_not_called()
+        response = client.post(self.url, {**data, 'csrfmiddlewaretoken': token,
+                                          'confirm_stopped': 'yes'}, follow=True)
+        self.assertContains(response, 'Embedding settings saved.')
+        save.assert_called_once_with({**self.payload, 'embedding_model_path': None}, confirm_stopped=True)
