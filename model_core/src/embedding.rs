@@ -12,7 +12,7 @@ const STOPWORDS: &[&str] = &[
     "was", "were", "be", "been", "by", "as", "at", "from", "that", "this", "it", "its",
     "not", "but", "can", "will", "have", "has", "had", "their", "which", "what", "how",
     "و", "در", "به", "از", "که", "این", "آن", "با", "برای", "می", "است", "هست", "های",
-    "ها", "را", " یا ", "کر", "renal", "a", "an", "the",
+    "ها", "را", "یا", "کر",
 ];
 
 /// Normalize and tokenize mixed Persian/Arabic/English text.
@@ -141,5 +141,23 @@ mod tests {
         let blob = vector_to_bytes(&v);
         let back = bytes_to_vector(&blob, DEFAULT_LOCAL_DIM).unwrap();
         assert_eq!(v, back);
+    }
+
+    #[test]
+    fn stopwords_keep_medical_renal_and_filter_persian_ya() {
+        let tokens = tokenize("renal failure acute و سیب یا پرتقال");
+        // The medical/scientific term "renal" must NOT be filtered, so that
+        // medical and scientific documents stay searchable.
+        assert!(
+            tokens.contains(&"renal".to_string()),
+            "medical term 'renal' must not be filtered out: {:?}",
+            tokens
+        );
+        // The Persian conjunction "یا" (or) must be filtered as a stopword.
+        assert!(
+            !tokens.contains(&"یا".to_string()),
+            "Persian stopword 'یا' must be filtered out: {:?}",
+            tokens
+        );
     }
 }
