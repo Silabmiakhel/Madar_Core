@@ -71,12 +71,18 @@ fn main() {
         return;
     }
     if args == ["kb-list"] {
-        let result = madar_model_core::mysql::Mysql::new().and_then(|db| db.list_books());
+        let result = madar_model_core::mysql::Mysql::new().and_then(|db| {
+            Ok((db.list_books()?, db.all_book_graph_counts()?))
+        });
         let output = match result {
-            Ok(books) => serde_json::json!({"protocol":1,"books":books.into_iter().map(|b| serde_json::json!({
-                "id":b.id,"title":b.title,"filename":b.original_filename,"active":b.is_active,
-                "status":b.status,"chunks":b.total_chunks,"vectors":b.total_vectors
-            })).collect::<Vec<_>>()}),
+            Ok((books, counts)) => serde_json::json!({"protocol":1,"books":books.into_iter().map(|b| {
+                let (nodes, edges) = counts.get(&b.id).copied().unwrap_or_default();
+                serde_json::json!({
+                    "id":b.id,"title":b.title,"filename":b.original_filename,"active":b.is_active,
+                    "status":b.status,"chunks":b.total_chunks,"vectors":b.total_vectors,
+                    "graph_nodes":nodes,"graph_edges":edges
+                })
+            }).collect::<Vec<_>>()}),
             Err(_) => serde_json::json!({"protocol":1,"error":"kb_registry_unavailable"}),
         };
         println!("{}",output);

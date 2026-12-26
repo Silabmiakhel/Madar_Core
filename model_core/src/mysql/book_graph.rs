@@ -64,6 +64,17 @@ impl Mysql {
         tx.commit().map_err(|e| e.to_string())
     }
 
+    /// Aggregate all books, including those without graph records, in one query.
+    pub fn all_book_graph_counts(&self) -> Result<std::collections::HashMap<String, (u64, u64)>, String> {
+        let rows: Vec<(String, u64, u64)> = self.conn()?.query(
+            "SELECT b.id, COALESCE(n.total,0), COALESCE(e.total,0)
+             FROM knowledge_books b
+             LEFT JOIN (SELECT book_id, COUNT(*) AS total FROM knowledge_graph_nodes GROUP BY book_id) n ON n.book_id=b.id
+             LEFT JOIN (SELECT book_id, COUNT(*) AS total FROM knowledge_graph_edges GROUP BY book_id) e ON e.book_id=b.id"
+        ).map_err(|e| e.to_string())?;
+        Ok(rows.into_iter().map(|(id,n,e)| (id,(n,e))).collect())
+    }
+
     pub fn book_graph_counts(&self, book_id: &str) -> Result<(u64, u64), String> {
         self.conn()?.exec_first(
             "SELECT (SELECT COUNT(*) FROM knowledge_graph_nodes WHERE book_id=?), (SELECT COUNT(*) FROM knowledge_graph_edges WHERE book_id=?)",
