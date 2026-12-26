@@ -2287,3 +2287,4 @@ where F:FnOnce(std::sync::Arc<Mysql>){
 
 mod evolution;
 pub mod book_graph;
+pub mod kb_backup;
