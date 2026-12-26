@@ -436,7 +436,7 @@ mod tests {
     use super::*;
     #[test]
     fn benchmark_facade_uses_shared_graph_and_csr() {
-        let mut incremental = BenchmarkGraph::new(3, 2, 16);
+        let mut incremental = BenchmarkGraph::new(3, 3, 16);
         incremental.set_rebuild_interval(1);
         for name in ["a", "b", "c"] { incremental.register(name).unwrap(); }
         incremental.connect("a", "b").unwrap();

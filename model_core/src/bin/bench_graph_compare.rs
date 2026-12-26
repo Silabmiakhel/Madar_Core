@@ -7,14 +7,6 @@ fn rss() -> u64 {
     let s=System::new_all();
     get_current_pid().ok().and_then(|p|s.process(p)).map(|p|p.memory()).unwrap_or(0)
 }
-fn validate_numeric(graph: &numeric_graph::NumericGraph, names:&[String], registration:&[usize], edges:usize) {
-    assert_eq!(graph.node_count(),names.len());
-    for (index, &name) in registration.iter().enumerate() {
-        assert_eq!(graph.dense_id(&names[name]), Some(interning::NodeId::from_index(index).unwrap()));
-    }
-    let count:usize=graph.validated_rows().unwrap().map(Iterator::count).sum();
-    assert_eq!(count, edges);
-}
 
 fn main() {
     let args:Vec<String>=std::env::args().collect();
@@ -92,7 +84,7 @@ fn main() {
                 edges.iter().map(|&(a,b)|(names[a].as_str(),names[b].as_str())),
             ).unwrap();
             measure!(g,{let m=g.memory_report().unwrap();m.identity_bytes+m.edge_payload_bytes});
-            validate_numeric(&g,&names,&registration_ids,edges.len());
+            g.validate().unwrap();
         }
         "numeric"=> {
             let mut g=BenchmarkGraph::new(n,edges.len(),n*128);
@@ -100,7 +92,7 @@ fn main() {
             for &i in &registration_ids {g.register(&names[i]).unwrap();}
             for &(a,b) in &edges {g.connect(&names[a],&names[b]).unwrap();}
             measure!(g,{let m=g.memory_report().unwrap();m.identity_bytes+m.edge_payload_bytes});
-            validate_numeric(&g,&names,&registration_ids,edges.len());
+            g.validate().unwrap();
         }
         _=>panic!("unknown engine")
     }
