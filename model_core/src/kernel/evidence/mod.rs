@@ -145,11 +145,12 @@ pub fn status_json() -> String {
         concat!(
             "{{\"live_routing\":false,\"snapshot_ready\":{},\"snapshot_generation\":{},\"snapshot_nodes\":{},\"snapshot_edges\":{},\"policy_version\":{},\"leaf_hits\":{},\"stack_hits\":{},",
             "\"dense_resumes\":{},\"sparse_fallbacks\":{},\"budget_denials\":{},",
+            "\"resources\":{},",
             "\"policy\":{{\"max_dense_bytes\":{},\"max_dense_nodes\":{},",
             "\"min_discovered\":{},\"min_scanned\":{}}}}}"
         ),
         ready, generation, nodes, edges, version, t.leaf_hits, t.stack_hits, t.dense_resumes, t.sparse_fallbacks,
-        t.budget_denials, p.max_dense_bytes, p.max_dense_nodes,
+        t.budget_denials, live_snapshot::resources_json(nodes), p.max_dense_bytes, p.max_dense_nodes,
         p.min_discovered, p.min_scanned
     )
 }
@@ -166,6 +167,11 @@ mod live_status_tests {
         let evidence = status_json();
         assert!(status.ends_with(&format!(",\"evidence\":{}}}", evidence)));
         assert!(evidence.contains("\"live_routing\":false"));
+        let resources = crate::json::Json::parse(&evidence).unwrap();
+        let resources = resources.get("resources").unwrap();
+        assert_eq!(resources.get_u64("ledger_limit_bytes"), Some(64 * 1024 * 1024));
+        assert!(resources.get_u64("ledger_reserved_bytes").unwrap() <= 64 * 1024 * 1024);
+        assert!(resources.get_u64("reservation_denials").is_some());
         let t = telemetry().snapshot();
         for (key, value) in [
             ("leaf_hits", t.leaf_hits), ("stack_hits", t.stack_hits),

@@ -1,3 +1,4 @@
+import re
 from unittest.mock import patch
 from uuid import uuid4
 from django.contrib.auth import get_user_model
@@ -109,8 +110,13 @@ class CoreSettingsTests(TestCase):
         data = {'action': 'save_embedding_settings', **self.payload}
         self.assertEqual(client.post(self.url, {**data, 'confirm_stopped': 'yes'}).status_code, 403)
         save.assert_not_called()
-        client.get(self.url)
-        token = client.cookies['csrftoken'].value
+        page = client.get(self.url)
+        self.assertEqual(page.status_code, 200)
+        # Read the rendered form token, independent of CSRF_COOKIE_NAME.
+        match = re.search(r'name="csrfmiddlewaretoken" value="([A-Za-z0-9]+)"',
+                          page.content.decode(page.charset))
+        self.assertIsNotNone(match, "Core Settings form must contain a CSRF token")
+        token = match.group(1)
         self.assertEqual(client.post(self.url, {**data, 'csrfmiddlewaretoken': token}).status_code, 302)
         save.assert_not_called()
         response = client.post(self.url, {**data, 'csrfmiddlewaretoken': token,

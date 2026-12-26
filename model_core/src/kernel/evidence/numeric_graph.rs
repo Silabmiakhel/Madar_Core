@@ -104,6 +104,7 @@ impl<R: RegistryContract> SharedGraph<R> {
 
     /// FN-UEGDI-043: borrowed identity lookup; IDs are local to this graph.
     /// No allocation, mutation or conversion. Never persist the returned index.
+    #[cfg(test)]
     pub(super) fn dense_id(&self, key: &R::Key) -> Option<NodeId> {
         self.registry.lookup(key)
     }
@@ -372,9 +373,86 @@ impl<R: RegistryContract> SharedGraph<R> {
     }
 }
 
+/// Concrete facade used by the standalone graph benchmark. Keep the generic
+/// registry and mutable graph internals private to the evidence kernel.
+pub struct BenchmarkGraph(NumericGraph);
+
+impl BenchmarkGraph {
+    #[inline]
+    pub fn new(nodes: usize, edges: usize, bytes: usize) -> Self {
+        Self(NumericGraph::new(nodes, edges, bytes))
+    }
+
+    #[inline]
+    pub fn from_batch<N: AsRef<str>, A: AsRef<str>, B: AsRef<str>>(
+        nodes: usize, edges: usize, bytes: usize, payload_budget: usize,
+        names: impl IntoIterator<Item = N>, relations: impl IntoIterator<Item = (A, B)>,
+    ) -> Result<Self, &'static str> {
+        NumericGraph::from_batch(nodes, edges, bytes, payload_budget, names, relations).map(Self)
+    }
+
+    #[inline]
+    pub fn register(&mut self, name: &str) -> Result<(), &'static str> { self.0.register(name) }
+    #[inline]
+    pub fn connect(&mut self, source: &str, target: &str) -> Result<(), &'static str> {
+        self.0.connect(source, target)
+    }
+    #[inline]
+    pub fn set_rebuild_interval(&mut self, interval: usize) { self.0.set_rebuild_interval(interval); }
+    #[inline]
+    pub fn affected(&self, root: &str) -> HashSet<String> { self.0.affected(root) }
+    #[inline]
+    pub fn impact_order(&self, root: &str) -> Result<Vec<String>, &'static str> {
+        self.0.impact_order(root)
+    }
+    #[inline]
+    pub fn memory_report(&self) -> Result<MemoryReport, &'static str> { self.0.memory_report() }
+
+    /// Outside timed samples: validate the graph and its immutable CSR export.
+    /// Reserve the logical CSR payload before allocation; the ledger is local
+    /// to this diagnostic and never affects a live evidence snapshot.
+    pub fn validate(&self) -> Result<(), &'static str> {
+        use super::{csr_storage::CsrStorage, resource_ledger::ResourceLedger};
+        let report = self.0.memory_report()?;
+        let payload = CsrStorage::payload_bytes(report.nodes, report.edges)?;
+        let ledger = ResourceLedger::new(payload);
+        let lease = ledger.reserve(payload).ok_or("benchmark CSR budget")?;
+        let csr = CsrStorage::from_graph(&self.0, lease.bytes())?;
+        if csr.node_count() != self.0.node_count() || csr.edge_count() != report.edges {
+            return Err("benchmark CSR cardinality");
+        }
+        // Compare each exported row with its validated source, independent of order.
+        for (index, row) in self.0.reverse.iter().enumerate() {
+            let neighbors = csr.neighbors(NodeId::from_index(index)?).ok_or("missing CSR row")?;
+            if neighbors.len() != row.len() || neighbors.iter().any(|id| !row.contains(id)) {
+                return Err("benchmark CSR adjacency");
+            }
+        }
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn benchmark_facade_uses_shared_graph_and_csr() {
+        let mut incremental = BenchmarkGraph::new(3, 2, 16);
+        incremental.set_rebuild_interval(1);
+        for name in ["a", "b", "c"] { incremental.register(name).unwrap(); }
+        incremental.connect("a", "b").unwrap();
+        incremental.connect("b", "c").unwrap();
+        assert_eq!(incremental.connect("c", "a"), Err("cycle"));
+        let batch = BenchmarkGraph::from_batch(3, 2, 16, 64,
+            ["a", "b", "c"], [("a", "b"), ("b", "c")]).unwrap();
+        for graph in [incremental, batch] {
+            graph.validate().unwrap();
+            assert_eq!(graph.memory_report().unwrap().edges, 2);
+            assert_eq!(graph.affected("a").len(), 3);
+            assert_eq!(graph.impact_order("a").unwrap(), vec!["a", "b", "c"]);
+        }
+    }
+
     #[test]
     fn matches_string_graph() {
         use super::super::graph::DependencyGraph;

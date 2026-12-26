@@ -1,8 +1,5 @@
-#[path = "../kernel/evidence/registry_contract.rs"]
-mod registry_contract;
 #[path="../kernel/evidence/graph.rs"] mod graph;
-#[path="../kernel/evidence/interning.rs"] mod interning;
-#[path="../kernel/evidence/numeric_graph.rs"] mod numeric_graph;
+use madar_model_core::kernel::evidence::numeric_graph::BenchmarkGraph;
 use std::time::Instant;
 use sysinfo::{System,get_current_pid};
 
@@ -80,7 +77,7 @@ fn main() {
             measure!(g,g.identity_bytes());
         }
         "bulk"=> {
-            let g=numeric_graph::NumericGraph::from_batch(
+            let g=BenchmarkGraph::from_batch(
                 n,edges.len(),n*128,usize::MAX,
                 registration_ids.iter().map(|&i|names[i].as_str()),
                 edges.iter().map(|&(a,b)|(names[a].as_str(),names[b].as_str())),
@@ -88,7 +85,7 @@ fn main() {
             measure!(g,{let m=g.memory_report().unwrap();m.identity_bytes+m.edge_payload_bytes});
         }
         "numeric"=> {
-            let mut g=numeric_graph::NumericGraph::new(n,edges.len(),n*128);
+            let mut g=BenchmarkGraph::new(n,edges.len(),n*128);
             g.set_rebuild_interval(interval);
             for &i in &registration_ids {g.register(&names[i]).unwrap();}
             for &(a,b) in &edges {g.connect(&names[a],&names[b]).unwrap();}

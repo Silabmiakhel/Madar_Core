@@ -44,15 +44,14 @@ impl Holder {
         if report.nodes == 0 || report.nodes > MAX_NODES || report.edges > MAX_EDGES {
             return Err("snapshot graph bounds");
         }
-        let payload = report.nodes.checked_add(1)
-            .and_then(|n| n.checked_mul(std::mem::size_of::<usize>()))
-            .and_then(|n| n.checked_add(report.edge_payload_bytes)).ok_or("snapshot payload overflow")?;
+        let payload = CsrStorage::payload_bytes(report.nodes, report.edges)
+            .map_err(|_| "snapshot payload overflow")?;
         let lease = self.ledger.reserve(payload).ok_or("snapshot budget")?;
         // NumericGraph validation may allocate a degree array and Kahn queue.
         let validation = report.nodes.checked_mul(2 * std::mem::size_of::<usize>())
             .ok_or("validation budget overflow")?;
         let scratch = self.ledger.reserve(validation).ok_or("validation budget")?;
-        let csr = CsrStorage::from_graph(graph, payload)?;
+        let csr = CsrStorage::from_graph(graph, lease.bytes())?;
         drop(scratch);
         let next = Arc::new(Resident { generation, graph: csr, _payload: lease });
         let observed = self.snapshot.compare_and_swap(&previous, Some(next));
@@ -113,10 +112,45 @@ pub(super) fn status() -> (bool, u64, usize, usize) {
         (true, s.generation, s.graph.node_count(), s.graph.edge_count()))
 }
 
+/// Observational resource metrics for the existing evidence status report.
+/// Workspace estimates assume a full traversal of the sampled snapshot.
+/// Neither these estimates nor the ledger represent total process RAM.
+pub(super) fn resources_json(nodes: usize) -> String {
+    use super::workspace_accounting::{dense_bfs_memory, dense_order_memory};
+    let ledger = &HOLDER.ledger;
+    let workspace = match (dense_bfs_memory(nodes, nodes), dense_order_memory(nodes, nodes)) {
+        (Ok(bfs), Ok(order)) => format!(
+            concat!("{{\"output_bound_bytes\":{},\"bfs_phase_bytes\":{},",
+                "\"order_phase_bytes\":{},\"peak_logical_bytes\":{},",
+                "\"bfs_admission_bytes\":{},\"order_admission_bytes\":{}}}"),
+            bfs.output_bound_bytes, bfs.bfs_phase_bytes, order.order_phase_bytes,
+            order.peak_logical_bytes, bfs.admission_bytes, order.admission_bytes),
+        _ => "null".to_owned(),
+    };
+    format!(concat!("{{\"ledger_limit_bytes\":{},\"ledger_reserved_bytes\":{},",
+        "\"reservation_denials\":{},\"full_snapshot_workspace\":{}}}"),
+        ledger.limit(), ledger.reserved(), ledger.denied(), workspace)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::kernel::evidence::{live_status_tests::TEST_POLICY, versioned_policy_snapshot};
+    #[test]
+    fn resource_report_has_checked_workspace_estimates() {
+        let empty = resources_json(0);
+        assert!(empty.contains("\"full_snapshot_workspace\":null"));
+        let json = crate::json::Json::parse(&resources_json(3)).unwrap();
+        let workspace = json.get("full_snapshot_workspace").unwrap();
+        let bytes = (3 * std::mem::size_of::<NodeId>()) as u64;
+        let order = (3 * std::mem::size_of::<usize>()) as u64 + 2 * bytes;
+        assert_eq!(workspace.get_u64("output_bound_bytes"), Some(bytes));
+        assert_eq!(workspace.get_u64("bfs_phase_bytes"), Some(8 + bytes));
+        assert_eq!(workspace.get_u64("order_phase_bytes"), Some(order));
+        assert_eq!(workspace.get_u64("peak_logical_bytes"), Some(order.max(8 + bytes)));
+        assert_eq!(workspace.get_u64("order_admission_bytes"), Some(8 + order));
+    }
+
     #[test]
     fn snapshot_experiment_contract() {
         let _guard = TEST_POLICY.lock().unwrap();

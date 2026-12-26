@@ -8,6 +8,14 @@ pub(super) struct CsrStorage {
 }
 
 impl CsrStorage {
+    /// Checked logical array payload; excludes allocator overhead and validation workspace.
+    pub(super) fn payload_bytes(nodes: usize, edges: usize) -> Result<usize, &'static str> {
+        nodes.checked_add(1).ok_or("offset capacity")?
+            .checked_mul(std::mem::size_of::<usize>())
+            .and_then(|b| edges.checked_mul(std::mem::size_of::<NodeId>())
+                .and_then(|e| b.checked_add(e))).ok_or("payload overflow")
+    }
+
     /// Construct from rows in dense index order, without an intermediate edge list.
     /// Budget covers logical array payload, not allocator overhead or workspace.
     pub(super) fn from_rows<I, J>(
@@ -16,9 +24,7 @@ impl CsrStorage {
     where I: IntoIterator<Item=J>, J: IntoIterator<Item=NodeId> {
         if nodes != 0 { NodeId::from_index(nodes-1)?; }
         let slots = nodes.checked_add(1).ok_or("offset capacity")?;
-        let bytes = slots.checked_mul(std::mem::size_of::<usize>())
-            .and_then(|b| edges.checked_mul(std::mem::size_of::<NodeId>())
-                .and_then(|e| b.checked_add(e))).ok_or("payload overflow")?;
+        let bytes = Self::payload_bytes(nodes, edges)?;
         if bytes > budget { return Err("payload budget"); }
         let mut offsets = Vec::new();
         let mut targets = Vec::new();
