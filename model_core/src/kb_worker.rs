@@ -2,6 +2,7 @@
 use crate::{mysql::Mysql,pipeline::Pipeline};
 use mysql::{prelude::Queryable,Pool};
 use std::{sync::Arc,path::PathBuf,time::Duration};
+pub const EMBED_BATCH_SIZE: usize = 8;
 pub fn run()->Result<(),String>{
     let opts=mysql::Opts::from_url(&crate::mysql::db_config_from_env()?).map_err(|_|"invalid_db_config")?;
     let pool=Pool::new(opts).map_err(|_|"worker_db_unavailable")?;
@@ -17,7 +18,14 @@ pub fn run()->Result<(),String>{
     }
     for b in db.list_books()?{
         if matches!(b.status.as_str(),"extracting"|"extracted"|"processing"){
-            db.update_book_status(&b.id,"failed",0,0,None,Some("interrupted; manual reconciliation required"),false)?;
+            let _guard = match db.lock_book(&b.id) {
+                Ok(guard) => guard,
+                Err(error) if error == "busy" => continue,
+                Err(error) => return Err(error),
+            };
+            if db.get_book(&b.id)?.is_some_and(|current| matches!(current.status.as_str(),"extracting"|"extracted"|"processing")) {
+                db.update_book_status(&b.id,"uploaded",0,0,None,None,false)?;
+            }
         }
     }
     loop {

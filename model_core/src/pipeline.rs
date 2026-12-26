@@ -273,7 +273,7 @@ impl Pipeline {
     fn embed(&self, texts: &[String], embedder: &dyn Fn(&[String], &str) -> Result<Vec<Vec<f32>>, String>)
         -> Result<Vec<Vec<f32>>, String> {
         let s = self.settings.read().unwrap();
-        embed_batch(texts, &s.embedding_model_path, s.batch_size, embedder)
+        embed_batch(texts, &s.embedding_model_path, s.batch_size.min(crate::kb_worker::EMBED_BATCH_SIZE), embedder)
     }
 
     /// Full auto-processing of one book: extract -> chunk -> batch embed ->
@@ -380,6 +380,13 @@ impl Pipeline {
             json_string(book_id), chunk_json.join(",")))
             .map_err(|e| format!("write processed: {}", e))?;
 
+        let graph_chunks: Vec<ChunkMeta> = chunks.iter().zip(&ids).map(|(c,id)| ChunkMeta {
+            id: id.clone(), book_id: book_id.to_owned(), text: c.text.clone(),
+            chapter: c.chapter.clone(), heading: c.heading.clone(), page_number: c.page_number.unwrap_or(0),
+        }).collect();
+        let graph_vectors: Vec<_> = ids.iter().cloned().zip(vectors.iter().cloned()).collect();
+        let (nodes, edges) = crate::mysql::book_graph::extract_book_graph(&graph_chunks, &graph_vectors)?;
+        self.db.persist_book_graph(book_id, &nodes, &edges)?;
         self.db.set_content_hash(book_id, &content_hash, &s.embedding_model, &s.embedding_version)?;
         self.db.set_book_page_count(book_id, doc.total_pages)?;
         self.db.update_book_status(
