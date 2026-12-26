@@ -1,0 +1,7 @@
+{% load static %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Sign in · MADAR</title><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="{% static 'chat/chat.css' %}"></head>
+<body class="login"><form class="panel" method="post">{% csrf_token %}
+<div class="brand"><span class="logo">M</span>MADAR</div><h1>Workspace sign in</h1>
+{% if form.errors %}<p role="alert" class="error">Check your credentials and staff access.</p>{% endif %}
+<label>Username{{ form.username }}</label><label>Password{{ form.password }}</label>
+<input type="hidden" name="next" value="{{ next }}"><button class="primary">Sign in →</button></form></body></html>

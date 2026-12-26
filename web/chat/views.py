@@ -4,7 +4,7 @@ from django.views.decorators.http import require_http_methods
 from .bridge import conversation, list_models
 from model_control.bridge import control
 
-@staff_member_required
+@staff_member_required(login_url='login')
 @require_http_methods(['GET', 'POST'])
 def chat_page(request):
     user = request.user.pk
@@ -18,7 +18,7 @@ def chat_page(request):
             if not message or len(message)>4000:
                 result = {'error':'Enter a message of 1–4000 characters.'}
             else:
-                result = conversation(user,'send',message)
+                result = conversation(user,'grounded' if request.POST.get('knowledge') else 'send',message)
         if not result.get('error'):
             return redirect('model-chat')
         context['error'] = result['error']

@@ -41,3 +41,7 @@ CORE-KB-029: baseline worker implemented, not compiled or run; PDF and semantic 
 CORE-KB-030: first integrity increment committed; compile/test pending.
 
 CORE-KB-030 revision: implementation and isolated live test committed; execution pending.
+
+## CORE-WEB-031 | 2026-12-26
+Home and staff login, Chat, Knowledge and Model Control available outside admin. Local launcher starts supervisor, worker and Django. Initialized Rust KB schema in configured MySQL. Token kept in ignored .env. See README for setup.
+Django check and 17 tests passed. Release Rust suite passed with isolated MySQL plus two explicit live revision/embedding tests. Earlier CORE-KB-030 logs predate this run. TXT smoke test covered ingestion, FAISS verification, disable/enable and cited Qwen 1.7B answer. Live health returned MySQL and FAISS true. Pending broader retrieval evaluation, OCR and GPU validation.

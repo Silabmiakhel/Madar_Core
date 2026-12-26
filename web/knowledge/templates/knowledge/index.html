@@ -1,5 +1,15 @@
 {% extends "chat/base.html" %}{% block title %}Knowledge Base{% endblock %}{% block main %}
-<header><div><strong>Knowledge Base</strong><small>Rust-owned document and vector registry</small></div></header>
+<header><strong>Knowledge Base</strong><a class="tag" href="?tab={{ tab }}">Refresh ↻</a></header>
 <section class="workspace"><nav class="tabs"><a href="?tab=resources" {% if tab == 'resources' %}aria-current="page"{% endif %}>Resources</a><a href="?tab=vectors" {% if tab == 'vectors' %}aria-current="page"{% endif %}>Vectorized Books</a></nav>
-{% if tab == 'resources' %}<h1>Resources</h1><div class="panel"><h2>Upload documents</h2>{% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}{% if request.user.is_superuser %}<form method="post" enctype="multipart/form-data">{% csrf_token %}<input type="file" name="file" accept=".pdf,.docx,.txt" required><button type="submit">Upload file</button></form><p>Maximum 10 MiB. Indexing pending.</p>{% else %}<p>Upload requires administrator permission.</p>{% endif %}</div>{% else %}<h1>Vectorized Books</h1><p class="muted">Recorded vector counts; index integrity is not verified by this list.</p>{% endif %}
-<div class="panel">{% if registry_error %}<p role="alert">Rust knowledge registry unavailable. Check core executable and schema.</p>{% else %}<table><thead><tr><th>Title</th><th>Status</th><th>Active</th><th>Chunks</th><th>Vectors</th></tr></thead><tbody>{% for book in books %}{% if tab == 'resources' or book.vectors > 0 %}<tr><td>{{ book.title }}</td><td>{{ book.status }}</td><td>{{ book.active|yesno:"Yes,No" }}</td><td>{{ book.chunks }}</td><td>{{ book.vectors }}</td></tr>{% endif %}{% empty %}<tr><td colspan="5">No registered books.</td></tr>{% endfor %}</tbody></table>{% endif %}</div></section>{% endblock %}
+{% for m in messages %}<p class="{{ m.tags }}" role="status">{{ m }}</p>{% endfor %}
+{% if tab == 'resources' %}<h1>Resources</h1><h2>Upload documents</h2>
+{% if request.user.is_superuser %}<form class="panel modelrow" method="post" enctype="multipart/form-data">{% csrf_token %}<div><label for="book"><strong>Upload a book</strong></label><small>Text PDF, DOCX or UTF-8 TXT · Up to 10 MiB</small></div><div class="actions"><input id="book" type="file" name="file" accept=".pdf,.docx,.txt" required><button class="primary">Upload</button></div></form>{% endif %}
+{% else %}<h1>Vectorized Books</h1><p class="muted">Verify compares the saved FAISS index with the stored vectors. Disabled books are excluded from retrieval.</p>{% endif %}
+{% if registry_error %}<p class="error" role="alert">Registry unavailable · {{ registry_error }}</p>{% else %}
+{% for book in books %}<article class="panel modelrow"><div><strong dir="auto">{{ book.title }}</strong>
+<small>{{ book.status|capfirst }} · {{ book.chunks }} chunks · {{ book.vectors }} vectors · {{ book.active|yesno:"Enabled,Disabled" }}</small></div>
+{% if request.user.is_superuser %}<form class="actions" method="post">{% csrf_token %}<input type="hidden" name="book" value="{{ book.id }}">
+{% if book.status == 'indexed' %}<button name="action" value="verify">Verify index</button>{% endif %}
+{% if book.status == 'uploaded' or book.status == 'indexed' %}{% if book.active %}<button name="action" value="disable">Disable</button>{% else %}<button name="action" value="enable">Enable</button>{% endif %}{% endif %}</form>{% endif %}</article>
+{% empty %}<div class="panel muted">{% if tab == 'vectors' %}No books have finished indexing yet.{% else %}Your library is empty. Upload a book to get started.{% endif %}</div>{% endfor %}{% endif %}
+</section>{% endblock %}

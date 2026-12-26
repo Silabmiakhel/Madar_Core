@@ -5,6 +5,10 @@ from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 load_dotenv(BASE_DIR.parent / '.env')
+if os.name == 'nt':
+    blas = Path(os.getenv('MADAR_OPENBLAS_ROOT') or r'C:\msys64\mingw64') / 'bin'
+    if (blas / 'libopenblas.dll').is_file():
+        os.environ['PATH'] = str(blas) + os.pathsep + os.environ['PATH']
 SECRET_KEY = os.getenv('DJANGO_SECRET_KEY')
 if not SECRET_KEY:
     raise ImproperlyConfigured('DJANGO_SECRET_KEY is required')
@@ -22,3 +26,7 @@ USE_I18N = True
 USE_TZ = True
 STATIC_URL = '/static/'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+LOGIN_REDIRECT_URL = '/'
+SESSION_COOKIE_NAME = 'madar_core_session'
+CSRF_COOKIE_NAME = 'madar_core_csrf'

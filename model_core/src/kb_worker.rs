@@ -24,7 +24,7 @@ pub fn run()->Result<(),String>{
         let owned:Option<u8>=lock.query_first("SELECT IS_USED_LOCK(CONCAT('madar_kb_worker_',LEFT(SHA2(DATABASE(),256),40)))=CONNECTION_ID()").map_err(|_|"worker_lock_lost")?;
         if owned!=Some(1){return Err("worker_lock_lost".into());}
         for b in db.list_books()?.into_iter().filter(|b|b.is_active && b.status=="uploaded"){
-            let valid=b.id.len()==36 && b.id.bytes().all(|c|c.is_ascii_hexdigit()||c==b'-') && ["txt","docx"].iter().any(|ext|b.original_filename.as_deref()==Some(format!("{}.{}",b.id,ext).as_str()));
+            let valid=b.id.len()==36 && b.id.bytes().all(|c|c.is_ascii_hexdigit()||c==b'-') && ["txt","docx","pdf"].iter().any(|ext|b.original_filename.as_deref()==Some(format!("{}.{}",b.id,ext).as_str()));
             if !valid {continue;}
             let path=pipeline.resources().join("originals").join(b.original_filename.as_ref().unwrap());
             let meta=std::fs::symlink_metadata(&path).map_err(|_|"original_missing");

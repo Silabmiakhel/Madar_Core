@@ -4,7 +4,7 @@ from django.views.decorators.http import require_http_methods
 from chat.bridge import list_models
 from .bridge import control
 
-@staff_member_required
+@staff_member_required(login_url='login')
 @require_http_methods(['GET','POST'])
 def model_control(request):
     tab = 'settings' if request.GET.get('tab') == 'settings' else 'models'

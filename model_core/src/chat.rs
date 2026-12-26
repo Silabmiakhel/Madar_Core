@@ -10,14 +10,14 @@ pub fn respond_measured(prompt: &str) -> Result<(String,Option<f64>), &'static s
     }
     let client = reqwest::blocking::Client::builder()
         .no_proxy().redirect(reqwest::redirect::Policy::none())
-        .connect_timeout(Duration::from_secs(3)).timeout(Duration::from_secs(90))
+        .connect_timeout(Duration::from_secs(3)).timeout(Duration::from_secs(300))
         .build().map_err(|_| "runtime_unavailable")?;
     let key = std::env::var("MADAR_CONTROL_TOKEN").map_err(|_| "control_token_required")?;
     let state = crate::model_supervisor::request(json!({"action":"status"}))?;
     if state["state"] != "ready" {return Err("model_not_ready");}
     let response = client.post("http://127.0.0.1:18081/v1/chat/completions").bearer_auth(key)
         .json(&json!({"model": "madar-local", "messages":[{"role":"user","content":prompt}],
-            "stream":false,"max_tokens":512}))
+            "stream":false,"max_tokens":512,"chat_template_kwargs":{"enable_thinking":false}}))
         .send().map_err(|_| "runtime_unavailable")?;
     if !response.status().is_success() { return Err("runtime_error"); }
     let mut body = Vec::new();

@@ -32,6 +32,14 @@ fn main() {
         println!("{}",match result{Ok(id)=>serde_json::json!({"protocol":1,"id":id,"status":"uploaded"}),Err(_)=>serde_json::json!({"protocol":1,"error":"upload_failed"})});
         return;
     }
+    if args.len() == 3 && args[0] == "kb-control" {
+        let result = book_control(&args[1], &args[2]);
+        println!("{}", match result {
+            Ok(()) => serde_json::json!({"protocol":1,"status":"ok"}),
+            Err(_) => serde_json::json!({"protocol":1,"error":"book_control_failed"}),
+        });
+        return;
+    }
     if args == ["kb-list"] {
         let result = madar_model_core::mysql::Mysql::new().and_then(|db| db.list_books());
         let output = match result {
@@ -104,4 +112,59 @@ fn main() {
     let db = database_ok();
     let faiss = faiss_ok();
     println!("{{\"protocol\":1,\"mysql\":{},\"faiss\":{}}}", db, faiss);
+}
+
+fn book_control(action: &str, id: &str) -> Result<(), String> {
+    use madar_model_core::mysql::{Mysql, simple_uuid};
+    use std::{fs, path::Path};
+    if id.len() != 36 || !id.bytes().all(|c| c.is_ascii_hexdigit() || c == b'-') {
+        return Err("invalid_id".into());
+    }
+    let db = Mysql::new()?;
+    let book = db.get_book(id)?.ok_or("unknown_book")?;
+    if matches!(book.status.as_str(), "processing" | "extracting" | "extracted") {
+        return Err("busy".into());
+    }
+    if matches!(action, "enable" | "disable") {
+        return if db.set_book_active(id, action == "enable")? { Ok(()) } else { Err("missing".into()) };
+    }
+    if action != "verify" || book.status != "indexed" || book.total_vectors <= 0 {
+        return Err("not_indexed".into());
+    }
+    let rows = db.get_vectors(Some(id))?;
+    if rows.len() != book.total_vectors as usize || book.total_chunks != book.total_vectors {
+        return Err("vector_count".into());
+    }
+    let dim = rows[0].2 as usize;
+    let mut ids = Vec::new();
+    let mut flat = Vec::new();
+    for (chunk, bytes, d) in rows {
+        if !(1..=4096).contains(&dim) || d as usize != dim || bytes.len() != dim*4 {
+            return Err("dimensions".into());
+        }
+        ids.push(chunk);
+        for x in bytes.chunks_exact(4) {
+            let v = f32::from_le_bytes([x[0], x[1], x[2], x[3]]);
+            if !v.is_finite() { return Err("invalid_float".into()); }
+            flat.push(v);
+        }
+    }
+    // Compare with a fresh baseline index. Never deserialize unverified native input.
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../resources/indexes");
+    let path = root.join(format!("{id}.index"));
+    let temp = root.join(format!("check-{}.index", simple_uuid()));
+    let mut store = FaissStore::new(dim)?;
+    store.add(&flat, &ids)?;
+    let result = (|| -> Result<(), String> {
+        store.save(&temp)?;
+        store.save_sidecars(&temp)?;
+        for ext in ["index", "dim", "kind", "ids"] {
+            let expected = fs::read(temp.with_extension(ext)).map_err(|e| e.to_string())?;
+            let stored = fs::read(path.with_extension(ext)).map_err(|e| e.to_string())?;
+            if expected != stored { return Err("index_mismatch".into()); }
+        }
+        Ok(())
+    })();
+    for ext in ["index", "dim", "kind", "ids"] { let _ = fs::remove_file(temp.with_extension(ext)); }
+    result
 }
