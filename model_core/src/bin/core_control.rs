@@ -95,6 +95,38 @@ fn main() {
         }
         return;
     }
+    if args.len() == 2 && args[0] == "kb-backup-export" {
+        use std::path::Path;
+        let path = Path::new(&args[1]);
+        let result = madar_model_core::mysql::Mysql::new()
+            .and_then(|db| db.export_kb_vectors_and_graphs_backup(path));
+        let output = match result {
+            Ok(json) => json,
+            Err(e) => serde_json::json!({"protocol":1,"error":"kb_backup_export_failed","detail":e}),
+        };
+        println!("{output}");
+        return;
+    }
+    if args.len() == 3 && args[0] == "kb-backup-restore" {
+        use std::path::Path;
+        if args[2] != "--confirm" {
+            println!("{}", serde_json::json!({"protocol":1,"error":"confirmation_required","hint":"pass --confirm to restore"}));
+            return;
+        }
+        let path = Path::new(&args[1]);
+        // Pass the project's on-disk FAISS indexes directory so the restore can
+        // invalidate stale sidecars after committing the restored vectors.
+        let indexes_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../resources/indexes");
+        let result = madar_model_core::mysql::Mysql::new().and_then(|db| {
+            db.import_kb_vectors_and_graphs_restore(path, Some(indexes_dir.as_path()))
+        });
+        let output = match result {
+            Ok(json) => json,
+            Err(e) => serde_json::json!({"protocol":1,"error":"kb_backup_restore_failed","detail":e}),
+        };
+        println!("{output}");
+        return;
+    }
     if args == ["conversation"] {
         use std::io::Read;
         let mut input=String::new();

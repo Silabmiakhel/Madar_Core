@@ -1,4 +1,7 @@
-from uuid import UUID
+import os
+from pathlib import Path
+from uuid import UUID, uuid4
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.core.exceptions import PermissionDenied
@@ -6,7 +9,26 @@ from django.http import HttpResponseBadRequest
 from django.shortcuts import render, redirect
 from django.views.decorators.http import require_http_methods
 from django.views.decorators.csrf import csrf_protect
-from .bridge import registry, upload, book_control, get_kb_embedding_settings, save_kb_embedding_settings
+from .bridge import (registry, upload, book_control, get_kb_embedding_settings,
+                     save_kb_embedding_settings, export_kb_backup, restore_kb_backup)
+
+# Logical KB backups live only in this directory. All backup paths are resolved
+# and confined here so user input can never escape via path traversal.
+BACKUP_DIR = settings.BASE_DIR.parent / 'backups' / 'kb'
+
+
+def _resolve_backup(name: str):
+    """Return an absolute Path inside BACKUP_DIR for a safe filename, else None.
+
+    Rejects anything that is not a bare filename (no directory components), is not
+    a ``.json`` file, or does not resolve to a real file within BACKUP_DIR."""
+    safe = os.path.basename(name)
+    if not name or safe != name or not safe.endswith('.json'):
+        return None
+    full = (BACKUP_DIR / safe).resolve()
+    if str(full).startswith(str(BACKUP_DIR.resolve())) and full.is_file():
+        return full
+    return None
 
 
 @csrf_protect
@@ -54,6 +76,18 @@ def knowledge_base(request):
             success = {'enable':'Resource enabled.', 'disable':'Resource disabled.',
                        'delete':'Resource, original file and vectors deleted.',
                        'verify':'FAISS index and sidecars match the stored book vectors.'}[action]
+        elif action == 'export_backup':
+            BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+            fname = f'kb-{uuid4().hex}.json'
+            result = export_kb_backup(str(BACKUP_DIR / fname))
+            success = 'Knowledge backup written to ' + fname
+        elif action == 'restore_backup':
+            name = request.POST.get('backup_name', '')
+            target = _resolve_backup(name)
+            if target is None:
+                return HttpResponseBadRequest('Invalid or missing backup file')
+            result = restore_kb_backup(str(target))
+            success = 'Knowledge backup restored; stale indexes cleared.'
         else:
             return HttpResponseBadRequest('Unsupported action')
         if result.get('status') in ('ok','uploaded'):
@@ -77,5 +111,8 @@ def knowledge_base(request):
         books = [dict(book, graph_nodes=book.get('graph_nodes', 0),
                       graph_edges=book.get('graph_edges', 0))
                  for book in books if book['status']=='indexed' and book['vectors']>0]
+    kb_backups = []
+    if BACKUP_DIR.is_dir():
+        kb_backups = sorted(p.name for p in BACKUP_DIR.glob('*.json'))
     return render(request,'knowledge/index.html',dict(section='knowledge',tab=tab,
-                  books=books,registry_error=data.get('error')))
+                  books=books,registry_error=data.get('error'),kb_backups=kb_backups))

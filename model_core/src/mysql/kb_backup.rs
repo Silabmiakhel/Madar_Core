@@ -9,8 +9,10 @@ const BACKUP_FORMAT: &str = "madar-kb-vectors-graphs";
 const BACKUP_VERSION: u64 = 1;
 const MAX_WEIGHT_PPM: u64 = 1_000_000;
 /// On-disk FAISS index / sidecar extensions invalidated after a restore so the
-/// next search rebuilds indexes from the restored vectors.
-const INDEX_EXTENSIONS: [&str; 4] = ["index", "ids", "dim", "count"];
+/// next search rebuilds indexes from the restored vectors. Covers all five
+/// companion files produced for a KB index (`.index`, `.ids`, `.dim`, `.count`
+/// and the `.kind` sidecar).
+const INDEX_EXTENSIONS: [&str; 5] = ["index", "ids", "dim", "count", "kind"];
 
 impl Mysql {
     /// Export a consistent snapshot. The SHA-256 covers the UTF-8 bytes of
