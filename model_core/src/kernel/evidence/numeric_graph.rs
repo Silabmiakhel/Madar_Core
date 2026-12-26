@@ -104,7 +104,6 @@ impl<R: RegistryContract> SharedGraph<R> {
 
     /// FN-UEGDI-043: borrowed identity lookup; IDs are local to this graph.
     /// No allocation, mutation or conversion. Never persist the returned index.
-    #[cfg(test)]
     pub(super) fn dense_id(&self, key: &R::Key) -> Option<NodeId> {
         self.registry.lookup(key)
     }
