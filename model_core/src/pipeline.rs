@@ -554,23 +554,37 @@ impl Pipeline {
     pub fn delete_book(&self, book_id: &str) -> Result<(), String> {
         let book = self.db.get_book(book_id)?
             .ok_or_else(|| format!("book {} not found", book_id))?;
-        self.db.insert_log(Some(book_id), "delete", Some(&format!(
-            "Deleting '{}' and all dependent vectors/chunks/indexes", book.title)))?;
-        self.db.delete_book(book_id)?;
+        if book_id.len() != 36 || !book_id.bytes().all(|c| c.is_ascii_hexdigit() || c == b'-') {
+            return Err("invalid_book_id".into());
+        }
+        let mut paths = Vec::new();
+        if let Some(filename) = book.original_filename {
+            if !["txt", "docx", "pdf"].iter().any(|ext| filename == format!("{book_id}.{ext}")) {
+                return Err("unsafe_original_filename".into());
+            }
+            paths.push(self.resources().join("originals").join(filename));
+        }
+        for directory in ["extracted", "processed"] {
+            paths.push(self.resources().join(directory).join(format!("{book_id}.json")));
+        }
+        for index in [self.book_index_path(book_id), self.global_index()] {
+            for ext in ["index", "dim", "ids", "kind"] {
+                paths.push(index.with_extension(ext));
+            }
+        }
+        paths.push(self.indexes_dir().join("global.count"));
 
-        let remove = |p: PathBuf| { if p.exists() { let _ = std::fs::remove_file(p); } };
-        if let Some(fname) = book.original_filename {
-            remove(self.resources().join("originals").join(fname));
+        // Keep a disabled entry for retry if a file is locked or cleanup fails.
+        self.db.set_book_active(book_id, false)?;
+        self.db.insert_log(Some(book_id), "delete", Some("Removing source and index files"))?;
+        for path in paths {
+            match std::fs::remove_file(path) {
+                Ok(()) => (),
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => (),
+                Err(error) => return Err(error.to_string()),
+            }
         }
-        remove(self.resources().join("extracted").join(format!("{}.json", book_id)));
-        remove(self.resources().join("processed").join(format!("{}.json", book_id)));
-        remove(self.book_index_path(book_id));
-        for ext in ["dim", "ids", "kind"] {
-            remove(self.book_index_path(book_id).with_extension(ext));
-        }
-        // Force global FAISS index rebuild so deleted vectors can never be returned.
-        let _ = std::fs::remove_file(self.global_index());
-        let _ = std::fs::remove_file(self.indexes_dir().join("global.count"));
+        self.db.delete_book(book_id)?;
         self.db.insert_log(None, "deleted", Some(&format!("Completed deletion of book {}", book_id)))?;
         Ok(())
     }

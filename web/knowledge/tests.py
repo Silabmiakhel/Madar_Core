@@ -31,6 +31,22 @@ class KnowledgeTests(TestCase):
         self.assertEqual(self.client.post(self.url,{'action':'disable','book':book}).status_code,403)
         self.assertEqual(command.call_count,3)
 
+    @patch('knowledge.views.book_control', return_value={'status':'ok'})
+    def test_delete_requires_confirmation_and_superuser(self, command):
+        book = str(uuid4())
+        data = {'action': 'delete', 'book': book}
+        self.assertEqual(self.client.post(self.url, data).status_code, 400)
+        self.assertEqual(self.client.post(self.url, {**data, 'confirm': str(uuid4())}).status_code, 400)
+        data['confirm'] = book
+        self.user.is_superuser = False
+        self.user.save()
+        self.assertEqual(self.client.post(self.url, data).status_code, 403)
+        command.assert_not_called()
+        self.user.is_superuser = True
+        self.user.save()
+        self.assertEqual(self.client.post(self.url, data).status_code, 302)
+        command.assert_called_once_with('delete', book)
+
     @patch('knowledge.views.registry',return_value={'books':[
         dict(title='Ready book',status='indexed',vectors=1),dict(title='Waiting book',status='uploaded',vectors=0)]})
     def test_vectors(self, registry):

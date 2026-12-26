@@ -20,20 +20,28 @@ def knowledge_base(request):
             file = request.FILES.get('file')
             result = upload(file) if file else {'error': 'select_a_file'}
             success = 'Resource registered. The worker will index it automatically.'
-        elif action in ('enable','disable','verify'):
+        elif action in ('enable','disable','verify','delete'):
             try:
                 key = str(UUID(request.POST.get('book','')))
             except ValueError:
                 return HttpResponseBadRequest('Invalid book')
+            if action == 'delete' and request.POST.get('confirm') != key:
+                return HttpResponseBadRequest('Confirm the selected resource first.')
             result = book_control(action,key)
             success = {'enable':'Resource enabled.', 'disable':'Resource disabled.',
+                       'delete':'Resource, original file and vectors deleted.',
                        'verify':'FAISS index and sidecars match the stored book vectors.'}[action]
         else:
             return HttpResponseBadRequest('Unsupported action')
         if result.get('status') in ('ok','uploaded'):
             messages.success(request,success)
         else:
-            messages.error(request,result.get('error','Operation failed'))
+            errors = {
+                'book_busy': 'This resource is being processed. Refresh and try again.',
+                'book_control_failed': 'The operation could not finish. Refresh the list and retry.',
+            }
+            error = result.get('error', 'Operation failed')
+            messages.error(request, errors.get(error, error))
         return redirect(request.path + '?tab=' + tab)
     data = registry()
     books = data.get('books',[])

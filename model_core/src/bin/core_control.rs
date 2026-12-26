@@ -36,6 +36,7 @@ fn main() {
         let result = book_control(&args[1], &args[2]);
         println!("{}", match result {
             Ok(()) => serde_json::json!({"protocol":1,"status":"ok"}),
+            Err(error) if error == "busy" => serde_json::json!({"protocol":1,"error":"book_busy"}),
             Err(_) => serde_json::json!({"protocol":1,"error":"book_control_failed"}),
         });
         return;
@@ -121,9 +122,15 @@ fn book_control(action: &str, id: &str) -> Result<(), String> {
         return Err("invalid_id".into());
     }
     let db = Mysql::new()?;
+    let _guard = db.lock_book(id)?;
     let book = db.get_book(id)?.ok_or("unknown_book")?;
     if matches!(book.status.as_str(), "processing" | "extracting" | "extracted") {
         return Err("busy".into());
+    }
+    if action == "delete" {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let pipeline = madar_model_core::pipeline::Pipeline::new(std::sync::Arc::new(db), root)?;
+        return pipeline.delete_book(&book.id);
     }
     if matches!(action, "enable" | "disable") {
         return if db.set_book_active(id, action == "enable")? { Ok(()) } else { Err("missing".into()) };

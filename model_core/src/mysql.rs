@@ -380,6 +380,21 @@ impl Mysql {
         Ok(())
     }
 
+    /// Serialize control operations with the ingestion worker across processes.
+    /// The dedicated connection releases the named lock when dropped.
+    pub fn lock_book(&self, id: &str) -> Result<mysql::Conn, String> {
+        let opts = mysql::Opts::from_url(&db_config_from_env()?)
+            .map_err(|_| "invalid_db_config")?;
+        let mut conn = mysql::Conn::new(opts).map_err(|_| "database_unavailable")?;
+        let acquired: Option<u8> = conn
+            .exec_first("SELECT GET_LOCK(?, 0)", (format!("madar_book_{}", id.to_ascii_lowercase()),))
+            .map_err(|_| "book_lock_failed")?;
+        if acquired != Some(1) {
+            return Err("busy".into());
+        }
+        Ok(conn)
+    }
+
     fn conn(&self) -> Result<mysql::PooledConn, String> {
         self.pool.get_conn().map_err(|e| e.to_string())
     }
@@ -739,6 +754,24 @@ impl Mysql {
             heading: r.get::<Option<String>, _>("heading").flatten(),
             page_number: r.get::<Option<i32>, _>("page_number").flatten().unwrap_or(0),
         }).collect())
+    }
+
+    pub(crate) fn following_passage(
+        &self,
+        anchor: &crate::pipeline::SearchHit,
+    ) -> Result<Option<crate::pipeline::SearchHit>, String> {
+        let row: Option<(String, String, i32)> = self.conn()?.exec_first(
+            "SELECT n.id, n.text, COALESCE(n.page_number, 0)
+             FROM knowledge_chunks c
+             JOIN knowledge_chunks n ON n.book_id=c.book_id AND n.chunk_index=c.chunk_index+1
+             JOIN knowledge_books b ON b.id=c.book_id
+             WHERE c.id=? AND c.book_id=? AND b.is_active=TRUE AND b.status='indexed'
+             LIMIT 1",
+            (&anchor.chunk_id, &anchor.book_id),
+        ).map_err(|e| e.to_string())?;
+        Ok(row.map(|(chunk_id, text, page_number)| crate::pipeline::SearchHit {
+            chunk_id, text, page_number, ..anchor.clone()
+        }))
     }
 
     pub fn get_chunk_by_id(&self, id: &str) -> Result<Option<crate::pipeline::ChunkMeta>, String> {

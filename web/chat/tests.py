@@ -15,7 +15,7 @@ class ChatTests(TestCase):
         self.client.force_login(user)
         response=self.client.post(reverse('model-chat'),{'message':'hello','user':999})
         self.assertEqual(response.status_code,302)
-        conversation.assert_called_once_with(user.pk,'send','hello')
+        conversation.assert_called_once_with(user.pk,'grounded','hello')
 
     @patch('chat.views.control',return_value={})
     @patch('chat.views.list_models',return_value=[])
@@ -48,7 +48,7 @@ class ChatTests(TestCase):
         user = get_user_model().objects.create_user(username='staff', is_staff=True)
         self.client.force_login(user)
         response = self.client.post(reverse('model-chat'), {'action': 'select_model',
-            'model': 'a.gguf', 'message': 'draft', 'knowledge': 'on'})
+            'model': 'a.gguf', 'message': 'draft'})
         self.assertContains(response, 'draft')
         self.assertContains(response, 'Starting a.gguf')
         self.assertContains(response, 'value="a.gguf" selected')

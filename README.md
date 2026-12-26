@@ -5,7 +5,7 @@ Run Start_Core.bat on Windows with MySQL running. Open http://127.0.0.1:8030/ an
 - Home links to Chat, Knowledge and Model Control outside Django admin.
 - In Model Control load a model before chatting. The settings tab controls threads, context and GPU layers.
 - In Knowledge upload TXT, DOCX or text-based PDF as a superuser. Check the vectors tab after processing to verify or disable a book. Scans require external OCR.
-- Enable knowledge in Chat for retrieval with source references. Local hash retrieval can miss paraphrases. Check answers against the cited passages.
+- Chat always searches enabled indexed books and requires source references. Local hash retrieval can miss paraphrases. Check answers against the cited passages.
 
 ## Setup
 

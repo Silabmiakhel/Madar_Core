@@ -26,6 +26,18 @@ pub fn run()->Result<(),String>{
         for b in db.list_books()?.into_iter().filter(|b|b.is_active && b.status=="uploaded"){
             let valid=b.id.len()==36 && b.id.bytes().all(|c|c.is_ascii_hexdigit()||c==b'-') && ["txt","docx","pdf"].iter().any(|ext|b.original_filename.as_deref()==Some(format!("{}.{}",b.id,ext).as_str()));
             if !valid {continue;}
+            let _guard = match db.lock_book(&b.id) {
+                Ok(guard) => guard,
+                Err(error) if error == "busy" => continue,
+                Err(error) => return Err(error),
+            };
+            // The list may be stale if a control operation just completed.
+            if !db.get_book(&b.id)?.is_some_and(|current| {
+                current.is_active && current.status == "uploaded"
+                    && current.original_filename == b.original_filename
+            }) {
+                continue;
+            }
             let path=pipeline.resources().join("originals").join(b.original_filename.as_ref().unwrap());
             let meta=std::fs::symlink_metadata(&path).map_err(|_|"original_missing");
             let result=match meta{

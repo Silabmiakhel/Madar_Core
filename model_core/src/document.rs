@@ -50,6 +50,65 @@ pub fn extract(file_path: &Path, filename: &str) -> Result<ExtractedDoc, String>
     Ok(ExtractedDoc { pages, headings, total_pages })
 }
 
+/// Some PDF producers store Persian runs in visual order. Require multiple
+/// reversed words before changing a passage and preserve Latin text and numbers.
+pub(crate) fn repair_visual_persian(text: &str) -> String {
+    let markers = ["زبان", "برنامه", "نویسی", "تاریخچه", "برای", "است", "استفاده",
+        "توسط", "دارد", "وجود", "مقدار", "بصورت", "تبدیل", "مترجم", "ذخیره", "حافظه",
+        "تعریف", "میباشد", "شده", "داده", "عبارت", "تعداد", "نوشته", "عملگر"];
+    let mut normal = 0;
+    let mut reversed = 0;
+    for word in text.split_whitespace() {
+        let word = word.trim_matches(|ch: char| !ch.is_alphabetic());
+        if markers.contains(&word) {
+            normal += 1;
+        } else if markers.contains(&word.chars().rev().collect::<String>().as_str()) {
+            reversed += 1;
+        }
+    }
+    if reversed < 2 || reversed <= normal {
+        return text.to_owned();
+    }
+    let mut output = String::new();
+    let mut run = Vec::new();
+    for ch in text.chars() {
+        if (matches!(ch, '\u{0600}'..='\u{06ff}') && ch.is_alphabetic())
+            || ch == '\u{200c}' || (ch == ' ' && !run.is_empty()) {
+            run.push(ch);
+        } else {
+            let trailing_space = run.last() == Some(&' ');
+            output.extend(run.drain(..).rev().skip_while(|c| *c == ' '));
+            if trailing_space { output.push(' '); }
+            output.push(ch);
+        }
+    }
+    output.extend(run.into_iter().rev());
+    // Some PDF fonts repeat a single Arabic glyph to stretch a word.
+    let mut cleaned = String::new();
+    let mut previous = None;
+    let mut count = 0;
+    for ch in output.chars() {
+        if previous == Some(ch) {
+            count += 1;
+        } else {
+            count = 1;
+            previous = Some(ch);
+        }
+        if count > 2 && matches!(ch, '\u{0600}'..='\u{06ff}') && ch.is_alphabetic() {
+            if count == 3 { cleaned.pop(); }
+            continue;
+        }
+        cleaned.push(ch);
+    }
+    cleaned
+}
+
+#[test]
+fn repairs_only_visual_persian_runs() {
+    assert_eq!(repair_visual_persian("C++ یسیون همانرب یاه نابز 1960"), "C++ زبان های برنامه نویسی 1960");
+    assert_eq!(repair_visual_persian("C++ زبان های برنامه نویسی 1960"), "C++ زبان های برنامه نویسی 1960");
+}
+
 fn extract_pdf(path: &Path) -> Result<Vec<ExtractedPage>, String> {
     let doc = lopdf::Document::load(path).map_err(|e| format!("PDF load failed: {}", e))?;
     let mut page_ids: Vec<(u32, lopdf::ObjectId)> = doc.get_pages().into_iter()

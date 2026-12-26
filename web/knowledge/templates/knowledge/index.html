@@ -10,6 +10,22 @@
 <small>{{ book.status|capfirst }} · {{ book.chunks }} chunks · {{ book.vectors }} vectors · {{ book.active|yesno:"Enabled,Disabled" }}</small></div>
 {% if request.user.is_superuser %}<form class="actions" method="post">{% csrf_token %}<input type="hidden" name="book" value="{{ book.id }}">
 {% if book.status == 'indexed' %}<button name="action" value="verify">Verify index</button>{% endif %}
-{% if book.status == 'uploaded' or book.status == 'indexed' %}{% if book.active %}<button name="action" value="disable">Disable</button>{% else %}<button name="action" value="enable">Enable</button>{% endif %}{% endif %}</form>{% endif %}</article>
+{% if book.status == 'uploaded' or book.status == 'indexed' %}{% if book.active %}<button name="action" value="disable">Disable</button>{% else %}<button name="action" value="enable">Enable</button>{% endif %}{% endif %}</form>
+{% if tab == 'resources' %}
+{% if book.status == 'extracting' or book.status == 'extracted' or book.status == 'processing' %}
+<button disabled>Delete</button>
+{% else %}
+<details class="delete-resource">
+  <summary>Delete</summary>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="book" value="{{ book.id }}">
+    <input type="hidden" name="confirm" value="{{ book.id }}">
+    <p>Delete <strong dir="auto">{{ book.title }}</strong> and its original file and vectors permanently?</p>
+    <button name="action" value="delete" class="danger">Confirm delete</button>
+    <a href="?tab=resources">Cancel</a>
+  </form>
+</details>
+{% endif %}{% endif %}{% endif %}</article>
 {% empty %}<div class="panel muted">{% if tab == 'vectors' %}No books have finished indexing yet.{% else %}Your library is empty. Upload a book to get started.{% endif %}</div>{% endfor %}{% endif %}
 </section>{% endblock %}
