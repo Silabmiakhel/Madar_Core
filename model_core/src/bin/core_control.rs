@@ -127,6 +127,61 @@ fn main() {
         println!("{output}");
         return;
     }
+    if args.len() >= 2 && args[0] == "kb-bulk-enqueue" {
+        // Parse: <source_dir> [--limit <N>] [--batch-size <M>]
+        let mut limit: Option<u64> = None;
+        let mut batch_size: usize = 100;
+        let mut i = 0;
+        let mut parse_error: Option<String> = None;
+        // The first positional is the source directory (required).
+        let source_dir = if args.len() > 1 { args[1].clone() } else { String::new() };
+        let args_tail: &[String] = if args.len() > 1 { &args[2..] } else { &[] };
+        // Validate the source directory positionally if present.
+        if source_dir.is_empty() {
+            parse_error = Some("source_dir is required".into());
+        } else {
+            while i < args_tail.len() {
+                match args_tail[i].as_str() {
+                    "--limit" => {
+                        i += 1;
+                        match args_tail.get(i).map(|v| v.parse::<u64>()) {
+                            Some(Ok(n)) if n >= 1 => limit = Some(n),
+                            Some(Ok(_)) => parse_error = Some("--limit must be >= 1".into()),
+                            _ => parse_error = Some("--limit requires a positive integer".into()),
+                        }
+                        if parse_error.is_some() { break; }
+                        i += 1;
+                    }
+                    "--batch-size" => {
+                        i += 1;
+                        match args_tail.get(i).map(|v| v.parse::<usize>()) {
+                            Some(Ok(n)) if n >= 1 && n <= 1000 => batch_size = n,
+                            Some(Ok(_)) => parse_error = Some("--batch-size must be between 1 and 1000".into()),
+                            _ => parse_error = Some("--batch-size requires an integer (1-1000)".into()),
+                        }
+                        if parse_error.is_some() { break; }
+                        i += 1;
+                    }
+                    other => {
+                        parse_error = Some(format!("unexpected argument '{}'", other));
+                        break;
+                    }
+                }
+            }
+        }
+        if let Some(reason) = parse_error {
+            println!("{}", serde_json::json!({"protocol":1,"error":"invalid_arguments","detail":reason}));
+            return;
+        }
+        use std::path::Path;
+        let result = madar_model_core::kb_ingestion::bulk_enqueue(Path::new(&source_dir), limit, batch_size);
+        let output = match result {
+            Ok(json) => json,
+            Err(e) => serde_json::json!({"protocol":1,"error":"kb_bulk_enqueue_failed","detail":e}).to_string(),
+        };
+        println!("{output}");
+        return;
+    }
     if args == ["conversation"] {
         use std::io::Read;
         let mut input=String::new();

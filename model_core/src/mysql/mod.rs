@@ -268,6 +268,21 @@ CREATE TABLE IF NOT EXISTS knowledge_processing_logs (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 "#;
 
+/// A pre-validated, deduplicated book awaiting its transactional batch insert.
+/// Built by the bulk enqueue path; only `status`, `content_hash` and the storage
+/// metadata are carried — everything else mirrors the single-upload registration.
+#[derive(Clone, Debug)]
+pub struct BulkBookRecord {
+    pub id: String,
+    pub title: String,
+    pub is_active: bool,
+    pub original_filename: Option<String>,
+    pub file_type: Option<String>,
+    pub file_size: Option<i64>,
+    pub content_hash: String,
+    pub status: String,
+}
+
 #[derive(Debug, Clone)]
 pub struct Book {
     pub id: String,
@@ -616,6 +631,47 @@ impl Mysql {
             ),
         )
         .map_err(|e| format!("insert_book_meta: {}", e))
+    }
+
+    // ---------- bulk enqueue ----------
+
+    /// All non-empty, distinct `content_hash` values currently stored in
+    /// `knowledge_books`. Used for strict deduplication on the bulk enqueue path;
+    /// the returned set is snapshotted once per run and checked in memory.
+    pub fn existing_content_hashes(&self) -> Result<Vec<String>, String> {
+        let mut conn = self.conn()?;
+        let rows: Vec<String> = conn
+            .query("SELECT DISTINCT content_hash FROM knowledge_books WHERE content_hash IS NOT NULL AND content_hash <> ''")
+            .map_err(|e| format!("existing_content_hashes: {}", e))?;
+        Ok(rows)
+    }
+
+    /// Bulk-insert pre-validated, deduplicated books with status "uploaded"
+    /// inside a single transaction. Any failure rolls back the whole batch
+    /// (callers must keep the copied source files for reconciliation).
+    pub fn insert_books_batch(&self, books: &[BulkBookRecord]) -> Result<usize, String> {
+        if books.is_empty() {
+            return Ok(0);
+        }
+        let mut conn = self.conn()?;
+        let mut tx = conn
+            .start_transaction(mysql::TxOpts::default())
+            .map_err(|e| e.to_string())?;
+        for b in books {
+            tx.exec_drop(
+                "INSERT INTO knowledge_books
+                 (id, is_active, title, original_filename, file_type, file_size,
+                  total_pages, total_chunks, total_vectors, status, content_hash)
+                 VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                (
+                    &b.id, &b.is_active, &b.title, &b.original_filename, &b.file_type,
+                    &b.file_size, 0, 0, 0, &b.status, &b.content_hash,
+                ),
+            )
+            .map_err(|e| format!("insert_books_batch: {}", e))?;
+        }
+        tx.commit().map_err(|e| e.to_string())?;
+        Ok(books.len())
     }
 
     pub fn set_book_active(&self, id: &str, active: bool) -> Result<bool, String> {
