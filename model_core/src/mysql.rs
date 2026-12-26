@@ -297,7 +297,7 @@ pub(crate) fn retrieval_read_fence()->Result<std::sync::RwLockReadGuard<'static,
     RETRIEVAL_FENCE.read().map_err(|_|"retrieval fence poisoned".into())
 }
 pub(crate) fn retrieval_epoch()->u64{RETRIEVAL_EPOCH.load(std::sync::atomic::Ordering::SeqCst)}
-fn retrieval_write_fence()->Result<std::sync::RwLockWriteGuard<'static,()>,String>{
+pub(crate) fn retrieval_write_fence()->Result<std::sync::RwLockWriteGuard<'static,()>,String>{
     let guard=RETRIEVAL_FENCE.write().map_err(|_|"retrieval fence poisoned".to_owned())?;
     RETRIEVAL_EPOCH.fetch_add(1,std::sync::atomic::Ordering::SeqCst);
     Ok(guard)
@@ -306,7 +306,7 @@ pub struct Mysql {
     pool: Pool,
 }
 
-fn bump_knowledge_revision_tx(tx:&mut mysql::Transaction<'_>)->Result<(),String>{
+pub(crate) fn bump_knowledge_revision_tx(tx:&mut mysql::Transaction<'_>)->Result<(),String>{
     let raw:Option<String>=tx.query_first("SELECT `value` FROM knowledge_settings WHERE `key`='kb.revision' FOR UPDATE").map_err(|e|e.to_string())?;
     let value=raw.ok_or("missing kb.revision")?.parse::<u64>().map_err(|_|"invalid kb.revision")?;
     value.checked_add(1).ok_or("knowledge revision exhausted")?;
@@ -336,6 +336,7 @@ impl Mysql {
             conn.exec_drop(stmt, ()).map_err(|e| format!("schema: {}", e))?;
         }
         conn.query_drop("INSERT IGNORE INTO knowledge_settings (`key`,`value`) VALUES ('kb.revision','0')").map_err(|e|e.to_string())?;
+        crate::book_graph::migrate(&mut conn)?;
         migrate_skill_lifecycle(&mut conn)?;
         let fulltext:Option<u64>=conn.query_first("SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='knowledge_chunks' AND INDEX_NAME='idx_knowledge_chunks_fulltext'").map_err(|e|e.to_string())?;
         if fulltext==Some(0){
@@ -403,7 +404,7 @@ impl Mysql {
         Ok(conn)
     }
 
-    fn conn(&self) -> Result<mysql::PooledConn, String> {
+    pub(crate) fn conn(&self) -> Result<mysql::PooledConn, String> {
         self.pool.get_conn().map_err(|e| e.to_string())
     }
 

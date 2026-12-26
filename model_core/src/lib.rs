@@ -40,3 +40,5 @@ pub mod pipeline;
 pub mod kb_ingestion;
 
 pub mod kb_worker;
+
+pub mod book_graph;
