@@ -341,7 +341,12 @@ set_target_properties(faiss faiss_avx2 faiss_avx512 faiss_avx512_spr faiss_sve P
   WINDOWS_EXPORT_ALL_SYMBOLS ON
 )
 
-if(WIN32)
+if(WIN32 AND NOT BUILD_SHARED_LIBS)
+  # Static consumers (including faiss_c) reference data directly, without a DLL import table.
+  foreach(target IN ITEMS faiss faiss_avx2 faiss_avx512 faiss_avx512_spr faiss_sve)
+    target_compile_definitions(${target} PUBLIC FAISS_STATIC)
+  endforeach()
+elseif(WIN32)
   target_compile_definitions(faiss PRIVATE FAISS_MAIN_LIB)
   target_compile_definitions(faiss_avx2 PRIVATE FAISS_MAIN_LIB)
   target_compile_definitions(faiss_avx512 PRIVATE FAISS_MAIN_LIB)

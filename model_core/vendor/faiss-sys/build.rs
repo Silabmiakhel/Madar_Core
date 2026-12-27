@@ -9,6 +9,8 @@ fn main() {
 fn static_link_faiss() {
     let manifest_dir = std::env::var("CARGO_MANIFEST_DIR").unwrap();
     println!("cargo:rerun-if-env-changed=MADAR_OPENBLAS_ROOT");
+    println!("cargo:rerun-if-changed=faiss/faiss/CMakeLists.txt");
+    println!("cargo:rerun-if-changed=faiss/faiss/impl/platform_macros.h");
     let vendored = std::path::Path::new(&manifest_dir)
         .join("..").join("..").join("native").join("openblas");
     let valid = |p: &std::path::Path| p.join("lib/libopenblas.dll.a").is_file()

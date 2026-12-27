@@ -17,11 +17,13 @@
  * Windows specific macros
  *******************************************************/
 
-#ifdef FAISS_MAIN_LIB
+#if defined(FAISS_STATIC)
+#define FAISS_API
+#elif defined(FAISS_MAIN_LIB)
 #define FAISS_API __declspec(dllexport)
-#else // _FAISS_MAIN_LIB
+#else
 #define FAISS_API __declspec(dllimport)
-#endif // FAISS_MAIN_LIB
+#endif
 
 #define strtok_r strtok_s
 
