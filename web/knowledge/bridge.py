@@ -45,6 +45,22 @@ def restore_kb_backup(file_path):
     return invoke('kb-backup-restore', file_path, '--confirm', timeout=120)
 
 
+def bulk_enqueue(source_dir, limit=None, batch_size=None):
+    """Synchronous bulk enqueue of a directory of books.
+
+    Callers must enforce superuser, CSRF and strict path containment first.
+    `source_dir` must already be an absolute path validated against the project
+    root; `limit` caps the number of books enqueued in the run (None = unlimited).
+    The subprocess is synchronous: a large directory scan may take a long time.
+    """
+    args = ['kb-bulk-enqueue', source_dir]
+    if limit is not None:
+        args.extend(['--limit', str(limit)])
+    if batch_size is not None:
+        args.extend(['--batch-size', str(batch_size)])
+    return invoke(*args, timeout=900)
+
+
 def save_kb_embedding_settings(payload, confirm_stopped=False):
     """Offline save only. Caller must enforce staff, CSRF and actual service stop."""
     if confirm_stopped is not True:

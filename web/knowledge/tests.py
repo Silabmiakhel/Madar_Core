@@ -5,7 +5,7 @@ from unittest.mock import patch
 from uuid import uuid4
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
 
@@ -187,7 +187,7 @@ class BackupRestoreTests(TestCase):
                                                'backup_name': 'kb-x.json'})
         self.assertRedirects(response, self.url, fetch_redirect_response=False)
         resolve.assert_called_once_with('kb-x.json')
-        restore.assert_called_once_with('/tmp/fake-kb.json')
+        restore.assert_called_once_with(str(Path('/tmp/fake-kb.json')))
 
     @patch('knowledge.views.export_kb_backup',
           return_value={'status': 'ok', 'sha256': 'abc', 'indexes_cleared': 0})
@@ -208,3 +208,131 @@ class BackupRestoreTests(TestCase):
                                               'csrfmiddlewaretoken': token}, follow=True)
         self.assertContains(response, 'Knowledge backup written')
         export.assert_called_once()
+
+
+class BulkEnqueueTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user('bulk_operator',
+                                                        is_staff=True, is_superuser=True)
+        self.client.force_login(self.user)
+        self.url = reverse('knowledge-base') + '?tab=vectors'
+        self.tmp = TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.source = self.root / 'books'
+        self.source.mkdir(parents=True)
+        self._override = override_settings(BASE_DIR=self.root / 'web')
+        self._override.enable()
+
+    def tearDown(self):
+        self._override.disable()
+        self.tmp.cleanup()
+
+    def _post(self, **overrides):
+        data = {'action': 'bulk_enqueue', 'source_dir': str(self.source)}
+        data.update(overrides)
+        return self.client.post(self.url, data)
+
+    # ---- security gating ----
+
+    def test_requires_superuser(self):
+        self.user.is_superuser = False
+        self.user.save()
+        self.assertEqual(self._post().status_code, 403)
+
+    def test_csrf_protection(self):
+        with patch('knowledge.views.bulk_enqueue', return_value={
+            'status': 'ok', 'scanned': 1, 'enqueued': 1, 'skipped_duplicate': 0,
+            'skipped_unsupported': 0, 'skipped_limit': 0, 'errors': []}) as bulk:
+            client = Client(enforce_csrf_checks=True)
+            client.force_login(self.user)
+            page = client.get(self.url)
+            self.assertEqual(page.status_code, 200)
+            match = re.search(r'name="csrfmiddlewaretoken" value="([A-Za-z0-9]+)"',
+                              page.content.decode(page.charset))
+            self.assertIsNotNone(match, 'Bulk Enqueue form must contain a CSRF token')
+            token = match.group(1)
+            self.assertEqual(
+                client.post(self.url, {'action': 'bulk_enqueue',
+                                       'source_dir': str(self.source)}).status_code, 403)
+            bulk.assert_not_called()
+            response = client.post(self.url, {'action': 'bulk_enqueue',
+                                              'source_dir': str(self.source),
+                                              'csrfmiddlewaretoken': token}, follow=True)
+            self.assertContains(response, 'Bulk enqueue finished')
+            bulk.assert_called_once()
+
+    # ---- strict path containment ----
+
+    def test_path_containment_rejected(self):
+        # outside the project root: absolute path
+        self.assertEqual(self._post(source_dir='/etc').status_code, 400)
+        # outside via traversal
+        self.assertEqual(self._post(source_dir='../outside').status_code, 400)
+        # the project root itself is never a valid source
+        self.assertEqual(self._post(source_dir=str(self.root)).status_code, 400)
+        # hidden directories (e.g. .git) are rejected
+        hidden = self.root / '.git'
+        hidden.mkdir(exist_ok=True)
+        self.assertEqual(self._post(source_dir=str(hidden)).status_code, 400)
+        # vendored/build directories are rejected
+        vendor = self.root / 'model_core' / 'vendor'
+        vendor.mkdir(parents=True)
+        self.assertEqual(self._post(source_dir=str(vendor)).status_code, 400)
+        # not a directory (a file)
+        f = self.root / 'not-a-dir.txt'
+        f.write_text('x')
+        self.assertEqual(self._post(source_dir=str(f)).status_code, 400)
+        # missing directory
+        self.assertEqual(self._post(source_dir=str(self.root / 'missing')).status_code, 400)
+        # missing source_dir entirely
+        self.assertEqual(self.client.post(self.url, {'action': 'bulk_enqueue'}).status_code, 400)
+
+    # ---- argument forwarding (limit enforcement) ----
+
+    @patch('knowledge.views.bulk_enqueue', return_value={
+        'status': 'ok', 'scanned': 10, 'enqueued': 6, 'skipped_duplicate': 2,
+        'skipped_unsupported': 2, 'skipped_limit': 0, 'errors': []})
+    def test_forwards_limit_and_batch_size(self, bulk):
+        response = self._post(limit='500', batch_size='50')
+        self.assertRedirects(response, self.url, fetch_redirect_response=False)
+        bulk.assert_called_once_with(str(self.source), 500, 50)
+
+    @patch('knowledge.views.bulk_enqueue', return_value={
+        'status': 'ok', 'scanned': 2, 'enqueued': 2, 'skipped_duplicate': 0,
+        'skipped_unsupported': 0, 'skipped_limit': 0, 'errors': []})
+    def test_defaults_when_unspecified(self, bulk):
+        response = self._post()
+        self.assertRedirects(response, self.url, fetch_redirect_response=False)
+        bulk.assert_called_once_with(str(self.source), None, None)
+
+    def test_invalid_limit_and_batch_size_rejected(self):
+        with patch('knowledge.views.bulk_enqueue') as bulk:
+            self.assertEqual(self._post(limit='abc').status_code, 400)
+            self.assertEqual(self._post(limit='0').status_code, 400)
+            self.assertEqual(self._post(batch_size='0').status_code, 400)
+            self.assertEqual(self._post(batch_size='1001').status_code, 400)
+            self.assertEqual(self._post(batch_size='abc').status_code, 400)
+            bulk.assert_not_called()
+
+    # ---- summary rendering (dedup/filter/limit surfaces) ----
+
+    @patch('knowledge.views.bulk_enqueue', return_value={
+        'status': 'ok', 'scanned': 100, 'enqueued': 60, 'skipped_duplicate': 10,
+        'skipped_unsupported': 20, 'skipped_limit': 10,
+        'errors': [{'path': '/x/a.txt', 'reason': 'read: denied'},
+                   {'path': '/x/b.txt', 'reason': 'read: denied'}]})
+    def test_summary_message_contains_dedup_filter_and_limit_counts(self, bulk):
+        response = self.client.post(self.url, {'action': 'bulk_enqueue',
+                                               'source_dir': str(self.source)}, follow=True)
+        self.assertContains(response, 'scanned')
+        self.assertContains(response, 'enqueued')
+        self.assertContains(response, '10 skipped as duplicates')
+        self.assertContains(response, '20 unsupported')
+        self.assertContains(response, '10 skipped (limit)')
+        self.assertContains(response, '2 errors')
+
+    @patch('knowledge.views.bulk_enqueue', return_value={'error': 'kb_bulk_enqueue_failed'})
+    def test_error_from_core_surfaces(self, bulk):
+        response = self.client.post(self.url, {'action': 'bulk_enqueue',
+                                               'source_dir': str(self.source)}, follow=True)
+        self.assertContains(response, 'kb_bulk_enqueue_failed')

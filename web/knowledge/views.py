@@ -10,7 +10,7 @@ from django.shortcuts import render, redirect
 from django.views.decorators.http import require_http_methods
 from django.views.decorators.csrf import csrf_protect
 from .bridge import (registry, upload, book_control, get_kb_embedding_settings,
-                     save_kb_embedding_settings, export_kb_backup, restore_kb_backup)
+                     save_kb_embedding_settings, export_kb_backup, restore_kb_backup, bulk_enqueue)
 
 # Logical KB backups live only in this directory. All backup paths are resolved
 # and confined here so user input can never escape via path traversal.
@@ -29,6 +29,58 @@ def _resolve_backup(name: str):
     if str(full).startswith(str(BACKUP_DIR.resolve())) and full.is_file():
         return full
     return None
+
+
+def _project_root():
+    return settings.BASE_DIR.parent.resolve()
+
+
+def _resolve_bulk_source(name: str):
+    """Resolve the bulk-enqueue source directory against the project root.
+
+    Strictly confined: the directory must resolve inside the project root, must
+    not BE the root, must not contain a hidden or build-system component, and
+    must exist as a directory. Returns the absolute resolved path, else None.
+    """
+    if not isinstance(name, str) or not name.strip():
+        return None
+    candidate = Path(name)
+    if not candidate.is_absolute():
+        candidate = _project_root() / candidate
+    try:
+        resolved = candidate.resolve()
+    except OSError:
+        return None
+    root = _project_root()
+    if resolved == root or root not in resolved.parents:
+        return None
+    parts = resolved.relative_to(root).parts
+    if any(part.startswith('.') or part in ('vendor', 'node_modules', 'target')
+           for part in parts):
+        return None
+    if not resolved.is_dir():
+        return None
+    return resolved
+
+
+def _bulk_enqueue_message(result):
+    scanned = result.get('scanned', 0)
+    enqueued = result.get('enqueued', 0)
+    duplicates = result.get('skipped_duplicate', 0)
+    unsupported = result.get('skipped_unsupported', 0)
+    limited = result.get('skipped_limit', 0)
+    errors = result.get('errors')
+    errors = len(errors) if isinstance(errors, list) else 0
+    parts = [f'{scanned} files scanned', f'{enqueued} enqueued']
+    if duplicates:
+        parts.append(f'{duplicates} skipped as duplicates')
+    if limited:
+        parts.append(f'{limited} skipped (limit)')
+    if unsupported:
+        parts.append(f'{unsupported} unsupported')
+    if errors:
+        parts.append(f'{errors} errors')
+    return 'Bulk enqueue finished: ' + ' · '.join(parts)
 
 
 @csrf_protect
@@ -88,6 +140,31 @@ def knowledge_base(request):
                 return HttpResponseBadRequest('Invalid or missing backup file')
             result = restore_kb_backup(str(target))
             success = 'Knowledge backup restored; stale indexes cleared.'
+        elif action == 'bulk_enqueue':
+            name = request.POST.get('source_dir', '')
+            limit_raw = request.POST.get('limit', '').strip()
+            batch_raw = request.POST.get('batch_size', '').strip()
+            source = _resolve_bulk_source(name)
+            if source is None:
+                return HttpResponseBadRequest('Invalid or missing source directory')
+            limit = None
+            if limit_raw:
+                try:
+                    limit = int(limit_raw)
+                except ValueError:
+                    return HttpResponseBadRequest('Invalid limit')
+                if limit < 1:
+                    return HttpResponseBadRequest('Invalid limit')
+            batch_size = None
+            if batch_raw:
+                try:
+                    batch_size = int(batch_raw)
+                except ValueError:
+                    return HttpResponseBadRequest('Invalid batch size')
+                if not 1 <= batch_size <= 1000:
+                    return HttpResponseBadRequest('Invalid batch size')
+            result = bulk_enqueue(str(source), limit, batch_size)
+            success = _bulk_enqueue_message(result)
         else:
             return HttpResponseBadRequest('Unsupported action')
         if result.get('status') in ('ok','uploaded'):

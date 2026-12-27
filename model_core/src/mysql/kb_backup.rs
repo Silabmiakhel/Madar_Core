@@ -40,16 +40,16 @@ impl Mysql {
             counts.insert(name.into(), json!(values.len()));
             tables.insert(name.into(), json!(values));
         }
-        let payload = json!({\"format\":\"madar-kb-vectors-graphs\",\"version\":1,
-            \"vector_encoding\":\"hex\",\"tables\":tables});
+        let payload = json!({"format":"madar-kb-vectors-graphs","version":1,
+            "vector_encoding":"hex","tables":tables});
         let bytes = serde_json::to_vec(&payload).map_err(|e| e.to_string())?;
         // Use the existing MySQL SHA2 implementation without a new dependency.
-        let digest: Option<String> = tx.exec_first(\"SELECT SHA2(?,256)\", (&bytes,))
+        let digest: Option<String> = tx.exec_first("SELECT SHA2(?,256)", (&bytes,))
             .map_err(|e| e.to_string())?;
         let digest = digest.filter(|s| s.len()==64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
-            .ok_or(\"backup checksum unavailable\")?;
+            .ok_or("backup checksum unavailable")?;
         tx.commit().map_err(|e| e.to_string())?;
-        let envelope = json!({\"sha256\":digest,\"payload\":payload});
+        let envelope = json!({"sha256":digest,"payload":payload});
         let output = serde_json::to_vec(&envelope).map_err(|e| e.to_string())?;
         let mut file = OpenOptions::new().write(true).create_new(true).open(file_path)
             .map_err(|e| e.to_string())?;
@@ -58,7 +58,7 @@ impl Mysql {
             let _ = std::fs::remove_file(file_path);
             return Err(error.to_string());
         }
-        Ok(json!({\"status\":\"ok\",\"sha256\":digest,\"counts\":counts}).to_string())
+        Ok(json!({"status":"ok","sha256":digest,"counts":counts}).to_string())
     }
 
     /// Non-destructive, transactional restore of the five KB tables from a backup
