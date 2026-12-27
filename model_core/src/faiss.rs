@@ -16,8 +16,10 @@ use std::ptr;
 
 // Importing faiss-sys bindings keeps the dependency from being pruned as unused,
 // propagating its native link directives (static faiss_c/faiss + real OpenBLAS).
-#[allow(unused_imports)]
-use faiss_sys::*;
+use faiss_sys::{
+    faiss_IndexIVF_cast, faiss_IndexIVF_nlist, faiss_IndexIVF_set_nprobe,
+    faiss_Index_is_trained, faiss_Index_train, FaissIndex_H,
+};
 
 /// FAISS `idx_t` is `int64_t` by default.
 type Idx = i64;
@@ -86,8 +88,12 @@ impl IndexKind {
         raw.clamp(IVFPQ_MIN_NLIST, IVFPQ_MAX_NLIST)
     }
 
-    /// Adaptive probe count for `nlist`: `max(16, nlist / 32)`.
+    /// Small, explicitly configured indexes can afford to scan more lists.
+    /// Keep the adaptive policy for larger indexes and never exceed the list count.
     pub fn adaptive_nprobe(nlist: usize) -> usize {
+        if nlist < 128 {
+            return nlist.min(32);
+        }
         (nlist / 32).max(16)
     }
 
@@ -239,7 +245,7 @@ impl FaissStore {
             return Err("faiss returned null index pointer".to_string());
         }
         if kind.is_ivf_pq() {
-            let ivf = unsafe { faiss_IndexIVF_cast(ptr) };
+            let ivf = unsafe { faiss_IndexIVF_cast(ptr.cast::<FaissIndex_H>()) };
             if ivf.is_null() {
                 unsafe { faiss_Index_free(ptr) };
                 return Err("failed to cast factory-built index to IndexIVF".to_string());
@@ -256,7 +262,7 @@ impl FaissStore {
     /// Native training state (authoritative for `IndexIVF` — the factory-built
     /// `IndexIVFPQ` is untrained until `train` runs).
     fn native_is_trained(&self) -> bool {
-        unsafe { faiss_Index_is_trained(self.ptr) != 0 }
+        unsafe { faiss_Index_is_trained(self.ptr.cast::<FaissIndex_H>()) != 0 }
     }
 
     /// Add `vectors` (f32, row-major, `n*dim`) with matching external ids.
@@ -273,7 +279,7 @@ impl FaissStore {
         if self.kind.is_ivf_pq() && !self.native_is_trained() {
             // IndexIVF throws when adding to an untrained index; train first.
             faiss_check(
-                unsafe { faiss_Index_train(self.ptr, n as Idx, vectors.as_ptr()) },
+                unsafe { faiss_Index_train(self.ptr.cast::<FaissIndex_H>(), n as Idx, vectors.as_ptr()) },
                 "IVFPQ_train",
             )?;
         }
@@ -355,7 +361,7 @@ impl FaissStore {
             return Err("FAISS native dimension mismatch".into());
         }
         if kind.is_ivf_pq() {
-            let ivf = unsafe { faiss_IndexIVF_cast(ptr) };
+            let ivf = unsafe { faiss_IndexIVF_cast(ptr.cast::<FaissIndex_H>()) };
             if ivf.is_null() {
                 unsafe { faiss_Index_free(ptr); }
                 return Err("FAISS index is not an IndexIVFPQ".into());
@@ -545,10 +551,13 @@ mod ivfpq_native_tests {
     use super::*;
     use super::validation::{deterministic_vectors, reference_exact_l2};
 
+    // FAISS trains 256 centroids per 8-bit subquantizer and recommends 39 samples each.
+    const TRAINING_ROWS: usize = 256 * 39;
+
     #[test]
     fn ivfpq_add_search_save_load_roundtrip() {
         let dim = 16;
-        let n = 4000;
+        let n = TRAINING_ROWS;
         let corpus = deterministic_vectors(n, dim, 0xDEAD_BEEF);
         let ids: Vec<String> = (0..n).map(|i| format!("ivf-{}", i)).collect();
         let kind = IndexKind::IvfPq { nlist: 32, m: 4 };
@@ -581,7 +590,7 @@ mod ivfpq_native_tests {
         // Conservative gate: approximate PQ index on a synthetic corpus must
         // still deliver high recall against the independent brute-force reference.
         let dim = 32;
-        let n = 8000;
+        let n = TRAINING_ROWS;
         let corpus = deterministic_vectors(n, dim, 0xF00D_FEED);
         let ids: Vec<String> = (0..n).map(|i| format!("r-{}", i)).collect();
         let kind = IndexKind::IvfPq { nlist: 64, m: 8 };
@@ -604,8 +613,8 @@ mod ivfpq_native_tests {
     fn corrupted_kind_sidecar_is_rejected() {
         let dim = 8;
         let mut store = FaissStore::new_with_kind(dim, IndexKind::IvfPq { nlist: 4, m: 2 }).expect("create IVFPQ");
-        let vectors: Vec<f32> = (0..8 * dim).map(|i| (i % 7) as f32 * 0.001).collect();
-        let ids: Vec<String> = (0..8).map(|i| format!("c-{}", i)).collect();
+        let vectors = deterministic_vectors(TRAINING_ROWS, dim, 0xC0FFEE);
+        let ids: Vec<String> = (0..TRAINING_ROWS).map(|i| format!("c-{}", i)).collect();
         store.add(&vectors, &ids).expect("add");
         let tmp = std::env::temp_dir().join(format!("madar_ivfpq_corrupt_test_{}.index", std::process::id()));
         let _ = std::fs::remove_file(&tmp);
@@ -657,9 +666,10 @@ mod ivfpq_selection_tests {
         assert_eq!(IndexKind::adaptive_nlist(100_000_000), IVFPQ_MAX_NLIST);
     }
 
-    /// nprobe = max(16, nlist/32).
     #[test]
     fn nprobe_matches_formula() {
+        assert_eq!(IndexKind::adaptive_nprobe(4), 4);
+        assert_eq!(IndexKind::adaptive_nprobe(64), 32);
         assert_eq!(IndexKind::adaptive_nprobe(256), 16);
         assert_eq!(IndexKind::adaptive_nprobe(512), 16);
         assert_eq!(IndexKind::adaptive_nprobe(1024), 32);
