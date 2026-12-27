@@ -14,7 +14,7 @@ pub fn run()->Result<(),String>{
     let pipeline=Pipeline::new(db.clone(),root)?;
     {
         let s=pipeline.settings.read().map_err(|_|"settings_poisoned")?;
-        if s.embedding_model!="local-hash-embed" || s.embedding_model_id!="local-blake2b-128" || s.embedding_version!="1.0" || s.embedding_model_path.is_some() || !(128..=4096).contains(&s.chunk_size) || s.chunk_overlap>=s.chunk_size || s.index_kind!="IndexFlatL2" {return Err("unsupported_baseline_settings".into());}
+        if s.embedding_model!="local-hash-embed" || s.embedding_model_id!="local-blake2b-128" || s.embedding_version!="1.0" || s.embedding_model_path.is_some() || !(128..=4096).contains(&s.chunk_size) || s.chunk_overlap>=s.chunk_size || crate::faiss::IndexKind::try_parse(&s.index_kind).is_none() {return Err("unsupported_baseline_settings".into());}
     }
     for b in db.list_books()?{
         if matches!(b.status.as_str(),"extracting"|"extracted"|"processing"){

@@ -75,6 +75,35 @@ impl Mysql {
         Ok(rows.into_iter().map(|(id,n,e)| (id,(n,e))).collect())
     }
 
+    /// Load all causal edges for a book as (from_key, to_key, weight_ppm), keyed
+    /// by node_key (not row id) so they can be mapped into a traversal graph.
+    /// The graph is validated at persistence time, so an edge whose source or
+    /// target has no node row is an integrity failure — it is rejected
+    /// explicitly, never silently filtered out.
+    pub fn causal_edges_for(&self, book_id: &str) -> Result<Vec<(String, String, u32)>, String> {
+        let totals: Option<(u64, u64)> = self.conn()?.exec_first(
+            "SELECT (SELECT COUNT(*) FROM knowledge_graph_edges WHERE book_id = ?), (SELECT COUNT(*) FROM knowledge_graph_edges e JOIN knowledge_graph_nodes f ON f.id = e.from_node_id JOIN knowledge_graph_nodes t ON t.id = e.to_node_id WHERE e.book_id = ?)",
+            (book_id, book_id),
+        ).map_err(|e| format!("causal_edges_for: {}", e))?;
+        let (total, joined) = totals.unwrap_or((0, 0));
+        if total != joined {
+            return Err(format!(
+                "causal_edges_for: {} edge(s) missing source or target node (book {book_id})",
+                total - joined
+            ));
+        }
+        let rows: Vec<(String, String, u32)> = self.conn()?.query(
+            "SELECT f.node_key, t.node_key, e.weight_ppm
+             FROM knowledge_graph_edges e
+             JOIN knowledge_graph_nodes f ON f.id = e.from_node_id
+             JOIN knowledge_graph_nodes t ON t.id = e.to_node_id
+             WHERE e.book_id = ?
+             ORDER BY e.id",
+            (book_id,),
+        ).map_err(|e| format!("causal_edges_for: {}", e))?;
+        Ok(rows)
+    }
+
     pub fn book_graph_counts(&self, book_id: &str) -> Result<(u64, u64), String> {
         self.conn()?.exec_first(
             "SELECT (SELECT COUNT(*) FROM knowledge_graph_nodes WHERE book_id=?), (SELECT COUNT(*) FROM knowledge_graph_edges WHERE book_id=?)",

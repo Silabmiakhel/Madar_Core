@@ -62,6 +62,10 @@ mod registry_contract;
 #[cfg(test)]
 mod persistence;
 pub mod identity;
+// Evidence admission bound (byte-budget ledger) re-exported so retrieval
+// and citation gates can admit evidence with the same accounting instead
+// of inventing a parallel mechanism.
+pub(crate) use resource_ledger::{ResourceLedger, Reservation};
 pub mod numeric_graph;
 pub mod interning;
 // Reference implementation for regression tests; standalone benchmarks import it directly.

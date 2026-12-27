@@ -7,7 +7,7 @@
 use crate::chunking::{build_chunks, Chunk};
 use crate::document;
 use crate::embedding::{embed_batch, vector_to_bytes, DEFAULT_LOCAL_DIM};
-use crate::faiss::{FaissStore, IndexKind};
+use crate::faiss::{FaissStore, IndexKind, IVFPQ_THRESHOLD, IVFPQ_MIN_NLIST, IVFPQ_MAX_NLIST, IVFPQ_MAX_SUBQUANTIZERS};
 use crate::json::json_string;
 use crate::mysql::{simple_uuid, Book, ChunkInsert, Mysql};
 use blake2::{Blake2b512, Digest};
@@ -34,6 +34,12 @@ pub struct KBSettings {
     pub max_workers: usize,
     pub max_file_size_mb: usize,
     pub background_processing: bool,
+    /// RRF graph-boost weight (α in the neuro-symbolic fusion formula).
+    pub hybrid_alpha: f64,
+    /// Hop-decay exponent (γ in the neuro-symbolic fusion formula).
+    pub hybrid_gamma: f64,
+    /// Byte budget for the evidence gate (admitted evidence before refusal).
+    pub evidence_budget_bytes: usize,
 }
 
 impl Default for KBSettings {
@@ -55,6 +61,9 @@ impl Default for KBSettings {
             max_workers: 3,
             max_file_size_mb: 100,
             background_processing: true,
+            hybrid_alpha: crate::retrieval::hybrid::DEFAULT_GRAPH_BOOST_ALPHA,
+            hybrid_gamma: crate::retrieval::hybrid::DEFAULT_HOP_DECAY_GAMMA,
+            evidence_budget_bytes: crate::retrieval::hybrid::DEFAULT_EVIDENCE_BUDGET_BYTES,
         }
     }
 }
@@ -78,6 +87,15 @@ impl KBSettings {
         if let Some(v) = g("max_workers").and_then(|v| v.parse().ok()) { s.max_workers = v; }
         if let Some(v) = g("max_file_size_mb").and_then(|v| v.parse().ok()) { s.max_file_size_mb = v; }
         if let Some(v) = g("background_processing") { s.background_processing = v == "true" || v == "1"; }
+        if let Some(v) = g("hybrid_alpha").and_then(|v| v.parse::<f64>().ok()) {
+            if (0.0..=2.0).contains(&v) { s.hybrid_alpha = v; }
+        }
+        if let Some(v) = g("hybrid_gamma").and_then(|v| v.parse::<f64>().ok()) {
+            if (0.5..=3.0).contains(&v) { s.hybrid_gamma = v; }
+        }
+        if let Some(v) = g("evidence_budget_bytes").and_then(|v| v.parse::<usize>().ok()) {
+            if (1..=(1 << 30)).contains(&v) { s.evidence_budget_bytes = v; }
+        }
         s
     }
 
@@ -98,17 +116,30 @@ impl KBSettings {
             ("max_workers", self.max_workers.to_string()),
             ("max_file_size_mb", self.max_file_size_mb.to_string()),
             ("background_processing", self.background_processing.to_string()),
+            ("hybrid_alpha", self.hybrid_alpha.to_string()),
+            ("hybrid_gamma", self.hybrid_gamma.to_string()),
+            ("evidence_budget_bytes", self.evidence_budget_bytes.to_string()),
         ];
         db.save_embedding_settings(pairs,pending)
     }
 
-    pub fn index_kind(&self) -> IndexKind {
-        if let Some(rest) = self.index_kind.strip_prefix("HNSW") {
-            let m = rest.trim_start_matches("Flat(M=").trim_end_matches(')')
-                .parse::<usize>().unwrap_or(16);
-            return IndexKind::HnswFlat { m };
+    /// The explicitly configured index kind. An unrecognized `index_kind`
+    /// string is an explicit integrity failure — never a silent FlatL2 fallback.
+    pub fn index_kind(&self) -> Result<IndexKind, String> {
+        IndexKind::try_parse(&self.index_kind)
+            .ok_or_else(|| format!("unknown index kind: {}", self.index_kind))
+    }
+
+    /// The index to actually build for `total_vectors` rows. When the corpus
+    /// reaches `IVFPQ_THRESHOLD` the adaptive default switches to `IndexIVFPQ`
+    /// (the configured explicit kind is only honored below the threshold);
+    /// the `.kind` sidecar always records what was actually built.
+    pub fn effective_index_kind(&self, total_vectors: usize, dim: usize) -> Result<IndexKind, String> {
+        if total_vectors < IVFPQ_THRESHOLD {
+            self.index_kind()
+        } else {
+            Ok(IndexKind::adaptive(total_vectors, dim))
         }
-        IndexKind::FlatL2
     }
 
     pub fn dim(&self) -> usize {
@@ -117,7 +148,7 @@ impl KBSettings {
 
     pub fn to_json(&self) -> String {
         format!(
-            "{{\"embedding_model\":{},\"embedding_model_path\":{},\"embedding_model_id\":{},\"embedding_version\":{},\"chunk_size\":{},\"chunk_overlap\":{},\"top_k\":{},\"min_score\":{},\"search_method\":{},\"rerank_enabled\":{},\"index_kind\":{},\"batch_size\":{},\"max_workers\":{},\"max_file_size_mb\":{},\"background_processing\":{}}}",
+            "{{\"embedding_model\":{},\"embedding_model_path\":{},\"embedding_model_id\":{},\"embedding_version\":{},\"chunk_size\":{},\"chunk_overlap\":{},\"top_k\":{},\"min_score\":{},\"search_method\":{},\"rerank_enabled\":{},\"index_kind\":{},\"batch_size\":{},\"max_workers\":{},\"max_file_size_mb\":{},\"background_processing\":{},\"hybrid_alpha\":{},\"hybrid_gamma\":{},\"evidence_budget_bytes\":{}}}",
             json_string(&self.embedding_model),
             crate::json::json_opt_str(&self.embedding_model_path),
             json_string(&self.embedding_model_id),
@@ -125,7 +156,8 @@ impl KBSettings {
             self.chunk_size, self.chunk_overlap, self.top_k, self.min_score,
             json_string(&self.search_method), self.rerank_enabled,
             json_string(&self.index_kind), self.batch_size, self.max_workers,
-            self.max_file_size_mb, self.background_processing
+            self.max_file_size_mb, self.background_processing,
+            self.hybrid_alpha, self.hybrid_gamma, self.evidence_budget_bytes
         )
     }
 }
@@ -359,12 +391,15 @@ impl Pipeline {
         }
 
         // Build and persist per-book FAISS index + refresh global index.
-        let mut store = FaissStore::new_with_kind(dim, s.index_kind())?;
+        // The effective kind (explicit setting, or adaptive IVFPQ at scale) is
+        // recorded in the sidecar AND in knowledge_indexes for integrity.
+        let kind = s.effective_index_kind(ids.len(), dim)?;
+        let mut store = FaissStore::new_with_kind(dim, kind)?;
         store.add(&flat, &ids)?;
         let book_index = self.book_index_path(book_id);
         store.save(&book_index)?;
         store.save_sidecars(&book_index)?;
-        self.db.upsert_index(book_id, &s.index_kind, &book_index.to_string_lossy(), ids.len() as i32, dim as i32)?;
+        self.db.upsert_index(book_id, &kind.as_str(), &book_index.to_string_lossy(), ids.len() as i32, dim as i32)?;
 
         // Processed JSON (non-public searchable export).
         let processed_path = self.resources().join("processed").join(format!("{}.json", book_id));
@@ -394,10 +429,131 @@ impl Pipeline {
             Some(&book_index.to_string_lossy()), None, true,
         )?;
         self.db.insert_log(Some(book_id), "indexed", Some(&format!("{} chunks, {} vectors, {}",
-            chunks.len(), vectors.len(), s.index_kind)))?;
+            chunks.len(), vectors.len(), kind.as_str())))?;
+        // Hierarchical summaries (RAPTOR-style): per-chapter and per-book
+        // anchors. Additive — a failure here is explicit in the logs and does
+        // not disturb the regular index.
+        if let Err(e) = self.index_summaries_for_book(book_id, &chunks, &s, embedder) {
+            let _ = self.db.insert_log(Some(book_id), "summaries_failed", Some(&format!("summaries not indexed: {}", e)));
+        }
         // Global index will be rebuilt lazily on next search (or explicitly).
         let _ = std::fs::remove_file(self.global_index());
         self.finish_embedding_reindex(book_id)?;
+        Ok(())
+    }
+
+    /// RAPTOR-style summary indexing. Extractive summaries are built from the
+    /// book's chapter-sorted chunks, embedded with the same embedder and batch
+    /// discipline (EMBED_BATCH_SIZE), and persisted atomically in one
+    /// transaction with the book totals. Failures propagate to the caller —
+    /// the regular index is never silently corrupted in the process.
+    fn index_summaries_for_book(
+        &self,
+        book_id: &str,
+        chunks: &[Chunk],
+        s: &KBSettings,
+        embedder: &dyn Fn(&[String], &str) -> Result<Vec<Vec<f32>>, String>,
+    ) -> Result<(), String> {
+        // Group chunks by chapter (first-appearance order of the chapter title).
+        let mut order: Vec<String> = Vec::new();
+        let mut texts_by_chapter: Vec<Vec<&str>> = Vec::new();
+        for c in chunks {
+            let title = c.chapter.as_deref().unwrap_or("General").to_string();
+            if let Some(idx) = order.iter().position(|t| t == &title) {
+                texts_by_chapter[idx].push(c.text.as_str());
+            } else {
+                order.push(title);
+                texts_by_chapter.push(vec![c.text.as_str()]);
+            }
+        }
+        if texts_by_chapter.is_empty() {
+            return Ok(());
+        }
+        let inputs: Vec<crate::summary::ChapterInput<'_>> = order
+            .iter()
+            .enumerate()
+            .map(|(i, title)| crate::summary::ChapterInput {
+                chapter_index: i as i32,
+                title: title.clone(),
+                page_number: None,
+                texts: texts_by_chapter[i].clone(),
+            })
+            .collect();
+        let chapter_summaries = crate::summary::chapter_summaries(
+            &inputs,
+            crate::summary::MAX_CHAPTER_SUMMARY_TOKENS,
+        );
+        let book = self.db.get_book(book_id)?.ok_or_else(|| "book not found".to_string())?;
+        let book_summary = crate::summary::book_summary(
+            &book.title,
+            chapter_summaries.clone(),
+            crate::summary::MAX_BOOK_SUMMARY_TOKENS,
+        );
+
+        struct Pending {
+            kind: &'static str,
+            heading: String,
+            chapter: String,
+            chunk_index: i32,
+            text: String,
+        }
+        let mut pending: Vec<Pending> = Vec::new();
+        for cs in &chapter_summaries {
+            if cs.text.trim().is_empty() {
+                continue;
+            }
+            pending.push(Pending {
+                kind: "chapter_summary",
+                heading: format!("Chapter {}: {}", cs.chapter_index + 1, cs.title),
+                chapter: cs.title.clone(),
+                chunk_index: cs.chapter_index,
+                text: cs.text.clone(),
+            });
+        }
+        if !book_summary.text.trim().is_empty() {
+            pending.push(Pending {
+                kind: "book_summary",
+                heading: "Book Summary".into(),
+                chapter: book.title.clone(),
+                chunk_index: -1,
+                text: book_summary.text.clone(),
+            });
+        }
+        if pending.is_empty() {
+            return Ok(());
+        }
+
+        let texts: Vec<String> = pending.iter().map(|p| p.text.clone()).collect();
+        let vectors = self.embed(&texts, embedder)?;
+        if vectors.len() != texts.len()
+            || vectors.iter().any(|v| v.is_empty() || v.iter().any(|x| !x.is_finite()))
+        {
+            return Err("invalid summary embedding batch".into());
+        }
+        let dim = vectors.first().map(|v| v.len()).unwrap_or(DEFAULT_LOCAL_DIM);
+        let mut items: Vec<(String, ChunkInsert)> = Vec::new();
+        for (p, vec) in pending.iter().zip(vectors.iter()) {
+            items.push((
+                p.kind.to_string(),
+                ChunkInsert {
+                    id: simple_uuid(),
+                    book_id: book_id.to_string(),
+                    chapter_id: None,
+                    section_id: None,
+                    chunk_index: p.chunk_index,
+                    page_number: None,
+                    chapter: Some(p.chapter.clone()),
+                    heading: Some(p.heading.clone()),
+                    text: p.text.clone(),
+                    token_count: crate::chunking::count_tokens(&p.text) as i32,
+                    vector: vector_to_bytes(vec),
+                    dim: dim as i32,
+                    model_id: Some(s.embedding_model_id.clone()),
+                    model_version: Some(s.embedding_version.clone()),
+                },
+            ));
+        }
+        self.db.insert_summary_nodes(&items)?;
         Ok(())
     }
 
@@ -437,7 +593,7 @@ impl Pipeline {
             flat.extend(decoded);
             ids.push(id.clone());
         }
-        let mut store=FaissStore::new_with_kind(dim,s.index_kind())?;
+        let mut store=FaissStore::new_with_kind(dim,s.effective_index_kind(ids.len(),dim)?)?;
         store.add(&flat,&ids)?;
         let path=self.global_index();
         store.save(&path)?;store.save_sidecars(&path)?;
@@ -542,8 +698,12 @@ impl Pipeline {
         let (candidates,distances)=engine.retrieve_with_distances(&q)?;
         let ids:Vec<_>=candidates.iter().map(|c|c.chunk_id.clone()).collect();
         let mut metadata=self.db.get_chunks_by_ids(&ids)?;
-        let mut hits=Vec::new();
+        // Neuro-symbolic fusion knobs (hybrid_alpha / hybrid_gamma from knowledge_settings).
+        let fusion=crate::retrieval::hybrid::GraphFusion{alpha:s.hybrid_alpha,gamma:s.hybrid_gamma,k:crate::retrieval::hybrid::DEFAULT_RRF_K};
+        fusion.validate()?;
         let tokens:std::collections::HashSet<_>=crate::embedding::tokenize(text).into_iter().collect();
+        let mut hits=Vec::new();
+        let mut base_scores:Vec<f64>=Vec::new();
         for c in candidates{
             let Some(meta)=metadata.remove(&c.chunk_id) else{continue;};
             if !crate::chunking::meaningful_text(&meta.text) { continue; }
@@ -555,10 +715,52 @@ impl Pipeline {
             let lexical_score=if tokens.is_empty(){0.0}else{tokens.intersection(&terms).count() as f64/tokens.len() as f64};
             // RRF is a rank score, not evidence of relevance. Keep an independent gate.
             if vector_score<s.min_score&&lexical_score<s.min_score{continue;}
+            let base=crate::retrieval::hybrid::rrf_sum(c.lexical_rank,c.vector_rank,fusion.k);
+            base_scores.push(base);
             hits.push(SearchHit{chunk_id:c.chunk_id,book_id:book.id.clone(),title:book.title.clone(),author:book.author.clone(),
-                score:hybrid_ppm_score(c.score_ppm),vector_score,lexical_score,distance,text:meta.text,
+                score:base,vector_score,lexical_score,distance,text:meta.text,
                 chapter:meta.chapter,heading:meta.heading,page_number:meta.page_number});
         }
+        // Graph-causal evidence boost: for each candidate, load its book's
+        // per-book causal edges exactly once, anchor the causal path on the
+        // book's best-scoring candidate (the query's best match), and score
+        // by Score(d) = RRF(d) * (1 + alpha * support(anchor -> d)).
+        let mut book_graphs:HashMap<String,(crate::retrieval::hybrid::WeightedGraph,std::collections::HashMap<String,usize>)> = HashMap::new();
+        let mut candidates_seen:HashMap<String,usize>=HashMap::new();
+        for (i,h) in hits.iter().enumerate(){
+            // The book's top-ranked candidate is the causal anchor (q).
+            let local=candidates_seen.entry(h.book_id.clone()).or_insert(i);
+            if base_scores[i]>base_scores[*local]{*local=i;}
+        }
+        let mut support_by_idx:Vec<f64>=Vec::new();
+        for (i,h) in hits.iter().enumerate(){
+            let anchor_idx=candidates_seen[&h.book_id];
+            let anchor=hits[anchor_idx].chunk_id.clone();
+            let candidate_key=format!("chunk:{}",h.chunk_id);
+            let anchor_key=format!("chunk:{}",anchor);
+            // Resolve this book's causal graph once per search.
+            if !book_graphs.contains_key(&h.book_id){
+                let edges=self.db.causal_edges_for(&h.book_id)?;
+                if edges.is_empty(){book_graphs.insert(h.book_id.clone(),(crate::retrieval::hybrid::WeightedGraph::new(0),std::collections::HashMap::new()));}
+                else{
+                    let (g,map)=crate::retrieval::hybrid::weighted_graph_from_edges(&edges)?;
+                    book_graphs.insert(h.book_id.clone(),(g,map));
+                }
+            }
+            let (graph,map)=&book_graphs[&h.book_id];
+            let mut support=0.0;
+            if let (Some(&anchor_i),Some(&cand_i))=(map.get(&anchor_key),map.get(&candidate_key)){
+                if anchor_i!=cand_i{
+                    support=crate::retrieval::hybrid::graph_support(graph,anchor_i,cand_i,fusion.gamma,crate::retrieval::hybrid::MAX_GRAPH_DEPTH)?;
+                }
+            }
+            support_by_idx.push(support);
+        }
+        for (i,h) in hits.iter_mut().enumerate(){
+            let boost=1.0+fusion.alpha*support_by_idx[i];
+            h.score=base_scores[i]*boost;
+        }
+        hits.sort_by(|a,b|b.score.total_cmp(&a.score));
         hits.truncate(s.top_k.min(50));Ok(hits)
     }
 
@@ -633,14 +835,13 @@ impl Pipeline {
 }
 
 fn uses_hybrid_retrieval(method:&str)->bool{method=="hybrid"}
-fn hybrid_ppm_score(ppm:u32)->f64{ppm as f64/1_000_000.0}
 #[test]
 fn opt14_2_hybrid_score_and_method_routing(){
     assert!(uses_hybrid_retrieval("hybrid"));
     for method in ["keyword","vector","other"]{assert!(!uses_hybrid_retrieval(method));}
-    assert_eq!(hybrid_ppm_score(0),0.0);
-    assert_eq!(hybrid_ppm_score(500_000),0.5);
-    assert_eq!(hybrid_ppm_score(1_000_000),1.0);
+    // The neuro-symbolic base is exact RRF over the candidate's rank channels.
+    let base=crate::retrieval::hybrid::rrf_sum(Some(2),Some(3),60);
+    assert!((base-(1.0/62.0+1.0/63.0)).abs()<1e-15);
 }
 
 #[test]
@@ -775,4 +976,59 @@ fn core_kb_030_live_revision_same_count(){
         assert!(!Arc::ptr_eq(&old,&new));
         assert_eq!(new.search(&[0.0,1.0],1).unwrap()[0],(second,0.0));
     });
+}
+
+/// Threshold-switching contract from CORE-SCALE-INTEL-01 / IVFPQ wiring.
+#[test]
+fn effective_index_kind_switches_at_threshold(){
+    let mut s=KBSettings::default();
+    s.index_kind="IndexFlatL2".into();
+    // Below the threshold: the configured kind is honored.
+    assert_eq!(s.effective_index_kind(0,128).unwrap(),IndexKind::FlatL2);
+    assert_eq!(s.effective_index_kind(IVFPQ_THRESHOLD-1,128).unwrap(),IndexKind::FlatL2);
+    // At/above the threshold: adaptive IVFPQ (clamped, nlist/subquantizers valid).
+    let kind=s.effective_index_kind(IVFPQ_THRESHOLD,128).unwrap();
+    let IndexKind::IvfPq{nlist,m}=kind else{panic!("expected IVFPQ at threshold")};
+    assert!(nlist>=IVFPQ_MIN_NLIST && nlist<=IVFPQ_MAX_NLIST);
+    assert!(m<=IVFPQ_MAX_SUBQUANTIZERS && 128%m==0);
+    // Above threshold the explicit (stale) config is never honored.
+    s.index_kind="IndexHNSWFlat(M=32)".into();
+    assert!(matches!(s.effective_index_kind(IVFPQ_THRESHOLD,128).unwrap(),IndexKind::IvfPq{..}));
+    // Strict config parse: unknown kinds fail closed, not silent FlatL2 fallback.
+    s.index_kind="nonsense".into();
+    assert!(s.effective_index_kind(1,128).is_err());
+    s.index_kind="IndexHNSWFlat(M=abc)".into();
+    assert!(s.effective_index_kind(1,128).is_err());
+    s.index_kind="".into();
+    assert!(s.effective_index_kind(1,128).is_err());
+}
+
+/// Explicit IVFPQ configuration is parsed strictly and honored below threshold.
+#[test]
+fn strict_index_kind_parse_covers_all_kinds(){
+    assert_eq!(KBSettings::default().index_kind().unwrap(),IndexKind::FlatL2);
+    let mut s=KBSettings::default();
+    s.index_kind="IndexHNSWFlat(M=32)".into();
+    assert_eq!(s.index_kind().unwrap(),IndexKind::HnswFlat{m:32});
+    s.index_kind="IndexHNSWFlat(M=abc)".into();
+    assert!(s.index_kind().is_err());
+    s.index_kind="IndexIVFPQ(nlist=256,M=64)".into();
+    assert_eq!(s.index_kind().unwrap(),IndexKind::IvfPq{nlist:256,m:64});
+    s.index_kind="IndexIVFPQ(nlist=0,M=64)".into();
+    assert!(s.index_kind().is_err());
+    s.index_kind="IndexIVFPQ(nlist=256,M=65)".into();
+    assert!(s.index_kind().is_err());
+}
+
+/// The hybrid fusion knobs are loaded from settings with defaults preserved.
+#[test]
+fn hybrid_fusion_settings_load_and_defaults(){
+    let s=KBSettings::default();
+    assert!((s.hybrid_alpha-0.35).abs()<1e-12);
+    assert!((s.hybrid_gamma-1.2).abs()<1e-12);
+    assert_eq!(s.evidence_budget_bytes,1<<20);
+    let json=s.to_json();
+    assert!(json.contains("\"hybrid_alpha\":0.35"));
+    assert!(json.contains("\"hybrid_gamma\":1.2"));
+    assert!(json.contains("\"evidence_budget_bytes\":1048576"));
 }

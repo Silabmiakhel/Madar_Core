@@ -1,4 +1,5 @@
 //! Synchronous candidate retrieval; candidates are not approved evidence.
+pub mod hybrid;
 use std::collections::{BTreeSet,BTreeMap};
 pub const MAX_TOP_K:usize=50;
 #[derive(Clone,Debug,PartialEq,Eq)]
