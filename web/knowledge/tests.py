@@ -187,7 +187,7 @@ class BackupRestoreTests(TestCase):
                                                'backup_name': 'kb-x.json'})
         self.assertRedirects(response, self.url, fetch_redirect_response=False)
         resolve.assert_called_once_with('kb-x.json')
-        restore.assert_called_once_with('/tmp/fake-kb.json')
+        restore.assert_called_once_with(str(Path('/tmp/fake-kb.json')))
 
     @patch('knowledge.views.export_kb_backup',
           return_value={'status': 'ok', 'sha256': 'abc', 'indexes_cleared': 0})
