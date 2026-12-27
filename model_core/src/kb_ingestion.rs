@@ -1,3 +1,4 @@
+use mysql::prelude::Queryable;
 //! CORE-FN-007: bounded local resource registration, with Rust-owned storage.
 use crate::mysql::{Book,Mysql,simple_uuid};
 use std::{io::{Read,Write},path::PathBuf,sync::Arc};
