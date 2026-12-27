@@ -1,6 +1,6 @@
-use mysql::prelude::Queryable;
 //! CORE-FN-007: bounded local resource registration, with Rust-owned storage.
 use crate::mysql::{Book,Mysql,simple_uuid};
+use mysql::prelude::Queryable;
 use std::{io::{Read,Write},path::PathBuf,sync::Arc};
 const MAX_BYTES:u64=10*1024*1024;
 pub fn register(title:&str, extension:&str, input:impl Read)->Result<String,String>{
@@ -151,7 +151,7 @@ fn bulk_title(path: &std::path::Path) -> Result<String, String> {
 
 fn sha256_hex(db: &Mysql, bytes: &Vec<u8>) -> Result<String, String> {
     let mut conn = db.conn()?;
-    conn.exec_first::<String, _>("SELECT SHA2(?,256)", (bytes,))
+    conn.exec_first::<String, _, _>("SELECT SHA2(?,256)", (bytes,))
         .map_err(|e| format!("sha2 digest: {}", e))?
         .filter(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
         .ok_or_else(|| "sha2 digest unavailable".to_string())

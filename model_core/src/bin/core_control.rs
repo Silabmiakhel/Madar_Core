@@ -102,7 +102,7 @@ fn main() {
             .and_then(|db| db.export_kb_vectors_and_graphs_backup(path));
         let output = match result {
             Ok(json) => json,
-            Err(e) => serde_json::json!({"protocol":1,"error":"kb_backup_export_failed","detail":e}),
+            Err(e) => serde_json::json!({"protocol":1,"error":"kb_backup_export_failed","detail":e}).to_string(),
         };
         println!("{output}");
         return;
@@ -122,7 +122,7 @@ fn main() {
         });
         let output = match result {
             Ok(json) => json,
-            Err(e) => serde_json::json!({"protocol":1,"error":"kb_backup_restore_failed","detail":e}),
+            Err(e) => serde_json::json!({"protocol":1,"error":"kb_backup_restore_failed","detail":e}).to_string(),
         };
         println!("{output}");
         return;
