@@ -266,6 +266,32 @@ CREATE TABLE IF NOT EXISTS knowledge_processing_logs (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_log_book FOREIGN KEY (book_id) REFERENCES knowledge_books(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS knowledge_traces (
+    trace_id CHAR(64) NOT NULL PRIMARY KEY,
+    book_id CHAR(36) NOT NULL,
+    query_hash CHAR(128) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    citation_fidelity_ppm INT UNSIGNED NOT NULL DEFAULT 0,
+    validation_passed TINYINT(1) NOT NULL DEFAULT 0,
+    book_revision BIGINT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    CONSTRAINT fk_trace_book FOREIGN KEY (book_id) REFERENCES knowledge_books(id) ON DELETE CASCADE,
+    INDEX idx_knowledge_traces_book (book_id, created_at),
+    INDEX idx_knowledge_traces_fidelity (citation_fidelity_ppm)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS knowledge_trace_rollups (
+    book_id CHAR(36) NOT NULL PRIMARY KEY,
+    smoothed_reliability_ppm INT UNSIGNED NOT NULL DEFAULT 0,
+    alpha_num INT UNSIGNED NOT NULL DEFAULT 250,
+    alpha_den INT UNSIGNED NOT NULL DEFAULT 1000,
+    observations BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    successes BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    failures BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+    CONSTRAINT fk_trace_rollup_book FOREIGN KEY (book_id) REFERENCES knowledge_books(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 "#;
 
 /// A pre-validated, deduplicated book awaiting its transactional batch insert.
@@ -364,6 +390,17 @@ impl Mysql {
         for (question, answer) in existing {
             conn.exec_drop("INSERT INTO fast_aq_duplicate_keys (fingerprint) VALUES (SHA2(?, 256)) ON DUPLICATE KEY UPDATE fingerprint = fingerprint",
                 (fast_aq_key(&question, &answer),)).map_err(|e| e.to_string())?;
+        }
+        // Idempotent migration: chapter/book summary nodes carry a chunk_kind
+        // label ('chapter_summary' | 'book_summary' | 'regular' default).
+        let has_kind: Option<i64> = conn.exec_first(
+            "SELECT COUNT(*) FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'knowledge_chunks'
+               AND COLUMN_NAME = 'chunk_kind'", (),
+        ).map_err(|e| format!("schema check chunk_kind: {}", e))?.flatten();
+        if has_kind.unwrap_or(0) == 0 {
+            conn.exec_drop("ALTER TABLE knowledge_chunks ADD COLUMN chunk_kind VARCHAR(32) NOT NULL DEFAULT 'regular'", ())
+                .map_err(|e| format!("migration chunk_kind: {}", e))?;
         }
         // Idempotent migration for existing databases created before content_hash.
         let has_col: Option<i64> = conn.exec_first(
@@ -814,6 +851,187 @@ impl Mysql {
         .map_err(|e| format!("update_book_counts: {}", e))?;
         bump_knowledge_revision_tx(&mut tx)?;
         tx.commit().map_err(|e|e.to_string())
+    }
+
+    /// Insert one hierarchical summary node ('chapter_summary' | 'book_summary')
+    /// into an open transaction. The `chunk_kind` column distinguishes summaries
+    /// from regular chunks. Shared by the atomic batch insert and by the
+    /// single-node insert path.
+    fn insert_summary_node_tx(
+        tx: &mut mysql::Transaction<'_>,
+        chunk_kind: &str,
+        c: &ChunkInsert,
+    ) -> Result<(), String> {
+        if chunk_kind != "chapter_summary" && chunk_kind != "book_summary" {
+            return Err("invalid_summary".into());
+        }
+        tx.exec_drop(
+            "INSERT INTO knowledge_chunks
+             (id, book_id, chapter_id, section_id, chunk_index, page_number, chapter,
+              heading, text, token_count, chunk_kind)
+             VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                &c.id, &c.book_id, &c.chapter_id, &c.section_id, &c.chunk_index,
+                &c.page_number, &c.chapter, &c.heading, &c.text, &c.token_count, chunk_kind,
+            ),
+        )
+        .map_err(|e| format!("insert_summary_chunk: {}", e))?;
+        tx.exec_drop(
+            "INSERT INTO knowledge_vectors
+             (id, chunk_id, vector, dim, dtype, model_id, model_version)
+             VALUES (?,?,?,?,'float32',?,?)",
+            (
+                &c.id, &c.id, &c.vector, &c.dim, &c.model_id, &c.model_version,
+            ),
+        )
+        .map_err(|e| format!("insert_summary_vector: {}", e))?;
+        tx.exec_drop(
+            "UPDATE knowledge_books SET total_chunks = total_chunks + 1,
+                 total_vectors = total_vectors + 1, updated_at = CURRENT_TIMESTAMP
+             WHERE id = ?",
+            (&c.book_id,),
+        )
+        .map_err(|e| format!("update_book_counts: {}", e))?;
+        Ok(())
+    }
+
+    /// Insert all summary chunks (chapter summaries + the book summary) in ONE
+    /// transaction: chunk + vector + book totals commit or never, with a single
+    /// `kb.revision` bump. Summaries are additive rows in `knowledge_chunks`;
+    /// the book's regular index path is unchanged.
+    pub fn insert_summary_nodes(&self, items: &[(String, ChunkInsert)]) -> Result<(), String> {
+        if items.is_empty() {
+            return Err("invalid_summary".into());
+        }
+        for (kind, _c) in items {
+            if kind != "chapter_summary" && kind != "book_summary" {
+                return Err("invalid_summary".into());
+            }
+        }
+        let _retrieval_write = retrieval_write_fence()?;
+        let mut conn = self.conn()?;
+        let mut tx = conn.start_transaction(mysql::TxOpts::default()).map_err(|e| e.to_string())?;
+        for (kind, c) in items {
+            Self::insert_summary_node_tx(&mut tx, kind, c)?;
+        }
+        bump_knowledge_revision_tx(&mut tx)?;
+        tx.commit().map_err(|e| e.to_string())
+    }
+
+    /// Append a verified trace event to the epistemic trace store.
+    /// Fails closed on invalid events (see `trace::validate_trace_event`) and
+    /// bumps the kb revision so in-memory snapshots reflect the logged trace.
+    pub fn insert_trace(&self, event: &crate::trace::TraceEvent) -> Result<(), String> {
+        crate::trace::validate_trace_event(event)?;
+        let mut conn = self.conn()?;
+        let mut tx = conn.start_transaction(mysql::TxOpts::default()).map_err(|e| e.to_string())?;
+        // Pre-commit dedup marker: the trace_id is the idempotency key.
+        let exists: Option<i64> = tx
+            .exec_first("SELECT 1 FROM knowledge_traces WHERE trace_id = ?", (event.trace_id.as_str(),))
+            .map_err(|e| e.to_string())?;
+        if exists.is_some() {
+            return Err("duplicate_trace".into());
+        }
+        let passed_as_u8 = event.validation_passed as u8;
+        tx.exec_drop(
+            "INSERT INTO knowledge_traces
+             (trace_id, book_id, query_hash, citation_fidelity_ppm, validation_passed, book_revision)
+             VALUES (?,?,?,?,?,?)",
+            (
+                &event.trace_id, &event.book_id, &event.query_hash,
+                &event.citation_fidelity_ppm, &passed_as_u8, &event.book_revision,
+            ),
+        )
+        .map_err(|e| format!("insert_trace: {}", e))?;
+        // Maintain the per-book rollup atomically with the trace itself.
+        // EMA update is integer-exact (ppm math, no floats).
+        let rollup: Option<(u64, u64)> = tx
+            .exec_first(
+                "SELECT smoothed_reliability_ppm, alpha_num
+                 FROM knowledge_trace_rollups WHERE book_id = ?",
+                (&event.book_id,),
+            )
+            .map_err(|e| e.to_string())?;
+        let (old_reliability, alpha_num) = match rollup {
+            Some((reliability, alpha)) => (reliability as u32, alpha as u32),
+            None => (0u32, crate::trace::DEFAULT_EMA_ALPHA_NUM),
+        };
+        let alpha_den = crate::trace::DEFAULT_EMA_ALPHA_DEN;
+        let next_reliability = crate::trace::ema_reliability_ppm(
+            old_reliability,
+            event.citation_fidelity_ppm,
+            alpha_num,
+            alpha_den,
+        )
+        .ok_or("invalid_trace_rollup")?;
+        let success = u64::from(event.validation_passed);
+        let failures = 1u64 - success;
+        tx.exec_drop(
+            "INSERT INTO knowledge_trace_rollups (book_id, smoothed_reliability_ppm, alpha_num, alpha_den, observations, successes, failures)
+             VALUES (?,?,?,?,1,?,?)
+             ON DUPLICATE KEY UPDATE
+                 smoothed_reliability_ppm=?, alpha_num=?, alpha_den=?,
+                 observations=observations+1, successes=successes+?, failures=failures+?,
+                 updated_at=CURRENT_TIMESTAMP(6)",
+            (
+                &event.book_id, &next_reliability, &alpha_num, &alpha_den,
+                &success, &failures,
+                &next_reliability, &alpha_num, &alpha_den,
+                &success, &failures,
+            ),
+        )
+        .map_err(|e| format!("upsert_trace_rollup: {}", e))?;
+        bump_knowledge_revision_tx(&mut tx)?;
+        tx.commit().map_err(|e| e.to_string())
+    }
+
+    /// The book's EMA reliability rollup (smoothed reliability, observations,
+    /// successes and failures) for routing decisions. Returns `None` when no
+    /// trace has ever been logged for the book.
+    pub fn trace_rollup_for_book(&self, book_id: &str) -> Result<Option<(u32, u64, u64, u64)>, String> {
+        let mut conn = self.conn()?;
+        let row: Option<(u32, u64, u64, u64)> = conn
+            .exec_first(
+                "SELECT smoothed_reliability_ppm, observations, successes, failures
+                 FROM knowledge_trace_rollups WHERE book_id = ?",
+                (book_id,),
+            )
+            .map_err(|e| e.to_string())?;
+        Ok(row)
+    }
+
+    /// One-line summary of a book's trace store: (traces, verified, total_fidelity_ppm).
+    pub fn trace_summary_for_book(&self, book_id: &str) -> Result<(u64, u64, u128), String> {
+        let mut conn = self.conn()?;
+        let row: Option<(u64, u64, u64)> = conn
+            .exec_first(
+                "SELECT COUNT(*), COALESCE(SUM(validation_passed), 0), COALESCE(SUM(citation_fidelity_ppm), 0)
+                 FROM knowledge_traces WHERE book_id = ?",
+                (book_id,),
+            )
+            .map_err(|e| e.to_string())?;
+        match row {
+            Some((traces, verified, fidelity)) => Ok((traces, verified, fidelity as u128)),
+            None => Ok((0, 0, 0u128)),
+        }
+    }
+
+    // ---------- summary chunks ----------
+    /// Return the text/index of a book's summary chunks (chapter then book).
+    /// Read-only; callers rebuild FAISS/CSR snapshots from MySQL data, not
+    /// from this view (atomic transaction semantics stay authoritative).
+    pub fn summary_chunks_for_book(&self, book_id: &str) -> Result<Vec<(String, i32, Option<i32>, String)>, String> {
+        let mut conn = self.conn()?;
+        let rows: Vec<(String, i32, Option<i32>, String)> = conn
+            .query(
+                "SELECT id, chunk_index, page_number, text
+                 FROM knowledge_chunks
+                 WHERE book_id = ? AND chunk_kind IN ('chapter_summary','book_summary')
+                 ORDER BY chunk_index ASC",
+                (book_id,),
+            )
+            .map_err(|e| format!("summary_chunks_for_book: {}", e))?;
+        Ok(rows)
     }
 
     // ---------- logs ----------

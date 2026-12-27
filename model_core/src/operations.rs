@@ -195,6 +195,14 @@ fn run(request: &Value) -> ResultValue {
                     &source.text,
                     &[1],
                 )?;
+                if passed {
+                    // Verified reasoning trace: log with full fidelity so the
+                    // per-book EMA rollup improves retrieval routing over time.
+                    // Log failures surface as errors, never silently.
+                    let revision = db.knowledge_revision().map_err(|_| "knowledge_unavailable")?;
+                    crate::trace::log_verified_trace(&db, book, revision, question, 1_000_000)
+                        .map_err(|_| "trace_log_failed")?;
+                }
                 return Ok(json!({"citation_valid":true,"model_review_passed":passed,
                     "reviewer_model":status["model"],"automatic_approval":false}));
             }

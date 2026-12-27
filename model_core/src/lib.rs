@@ -35,6 +35,8 @@ pub mod kernel;
 pub mod core_learning;
 pub mod retrieval;
 pub mod mysql;
+pub mod summary;
+pub mod trace;
 pub mod pipeline;
 
 pub mod kb_ingestion;

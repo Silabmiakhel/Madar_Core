@@ -1,7 +1,12 @@
 //! FAISS vector store backed by the vendored FAISS C API + real OpenBLAS.
 //!
-//! Rust-only vectorization/search layer for MADAR. Supports exact `IndexFlatL2`
-//! and approximate `IndexHNSWFlat` (via `faiss_index_factory("HNSW<M>,Flat")`).
+//! Rust-only vectorization/search layer for MADAR. Supports exact `IndexFlatL2`,
+//! approximate `IndexHNSWFlat` (via `faiss_index_factory("HNSW<M>,Flat")`) and
+//! approximate `IndexIVFPQ` (via `faiss_index_factory("IVF<N>,PQ<M>")`).
+//!
+//! Adaptive index selection (see `IndexKind::adaptive`): indexes whose total
+//! vector count is `>=` `IVFPQ_THRESHOLD` switch automatically to `IndexIVFPQ`
+//! with an 8-bit product quantization; smaller indexes keep exact FlatL2 search.
 //! Persists FAISS index + id mapping + metadata under `resources/indexes/<id>.*`.
 
 use std::ffi::{c_char, c_int, CStr, CString};
@@ -16,6 +21,14 @@ use faiss_sys::*;
 
 /// FAISS `idx_t` is `int64_t` by default.
 type Idx = i64;
+
+/// Minimum total vectors before an index switches to adaptive `IndexIVFPQ`.
+pub const IVFPQ_THRESHOLD: usize = 100_000;
+/// Clamp range for the adaptive coarse-quantizer centroid count.
+pub const IVFPQ_MIN_NLIST: usize = 256;
+pub const IVFPQ_MAX_NLIST: usize = 16384;
+/// Upper bound on the number of sub-quantizers (8-bit codes).
+pub const IVFPQ_MAX_SUBQUANTIZERS: usize = 64;
 
 extern "C" {
     fn faiss_IndexFlatL2_new_with(p_index: *mut *mut c_void, d: Idx) -> c_int;
@@ -50,13 +63,62 @@ pub enum IndexKind {
     /// Hierarchical Navigable Small World graph over Flat storage (approximate L2),
     /// `m` = number of bi-directional links per node (typically 16 or 32).
     HnswFlat { m: usize },
+    /// Inverted File with Product Quantization: `nlist` coarse centroids
+    /// (8-bit codes), `m` sub-quantizers (each sub-quantizer covers `dim/m` dims).
+    IvfPq { nlist: usize, m: usize },
 }
 
 impl IndexKind {
+    /// Largest sub-quantizer count (`min(IVFPQ_MAX_SUBQUANTIZERS, dim)`) that
+    /// divides `dim` exactly. `m >= 1` always; `m == dim` is allowed (1-dim codes).
+    pub fn max_subquantizers(dim: usize) -> usize {
+        if dim == 0 { return 1; }
+        let mut m = IVFPQ_MAX_SUBQUANTIZERS.min(dim);
+        while m > 1 && dim % m != 0 { m -= 1; }
+        m
+    }
+
+    /// Adaptive centroid count for `total_vectors`: `round(4 * sqrt(N))`,
+    /// clamped to `[IVFPQ_MIN_NLIST, IVFPQ_MAX_NLIST]`.
+    pub fn adaptive_nlist(total_vectors: usize) -> usize {
+        let n = total_vectors.max(1) as f64;
+        let raw = (4.0 * n.sqrt()).round() as usize;
+        raw.clamp(IVFPQ_MIN_NLIST, IVFPQ_MAX_NLIST)
+    }
+
+    /// Adaptive probe count for `nlist`: `max(16, nlist / 32)`.
+    pub fn adaptive_nprobe(nlist: usize) -> usize {
+        (nlist / 32).max(16)
+    }
+
+    /// Adaptive switch: `>= IVFPQ_THRESHOLD` vectors -> `IndexIVFPQ`, else `FlatL2`.
+    pub fn adaptive(total_vectors: usize, dim: usize) -> Self {
+        if total_vectors < IVFPQ_THRESHOLD {
+            return IndexKind::FlatL2;
+        }
+        IndexKind::IvfPq {
+            nlist: Self::adaptive_nlist(total_vectors),
+            m: Self::max_subquantizers(dim),
+        }
+    }
+
+    pub fn is_ivf_pq(&self) -> bool {
+        matches!(self, IndexKind::IvfPq { .. })
+    }
+
+    /// Number of inverted lists to scan per query (1 for non-IVF indexes).
+    pub fn nprobe(&self) -> usize {
+        match self {
+            IndexKind::IvfPq { nlist, .. } => Self::adaptive_nprobe(*nlist),
+            _ => 1,
+        }
+    }
+
     pub fn as_str(&self) -> String {
         match self {
             IndexKind::FlatL2 => "IndexFlatL2".to_string(),
             IndexKind::HnswFlat { m } => format!("IndexHNSWFlat(M={})", m),
+            IndexKind::IvfPq { nlist, m } => format!("IndexIVFPQ(nlist={},M={})", nlist, m),
         }
     }
 
@@ -64,16 +126,52 @@ impl IndexKind {
         match self {
             IndexKind::FlatL2 => "Flat".to_string(),
             IndexKind::HnswFlat { m } => format!("HNSW{},Flat", m),
+            IndexKind::IvfPq { nlist, m } => format!("IVF{},PQ{}", nlist, m),
         }
     }
 
-    pub fn parse(s: &str) -> Self {
+    /// Strict parse: unknown kinds return `None` (callers must reject).
+    pub fn try_parse(s: &str) -> Option<Self> {
         let s = s.trim();
-        if let Some(rest) = s.strip_prefix("HNSW") {
-            let m = rest.split(',').next().and_then(|v| v.parse::<usize>().ok()).unwrap_or(16);
-            return IndexKind::HnswFlat { m };
+        if s.is_empty() { return None; }
+        if s == "IndexFlatL2" || s == "Flat" { return Some(IndexKind::FlatL2); }
+        if let Some(rest) = s.strip_prefix("IndexHNSWFlat(M=") {
+            let m = rest.strip_suffix(')').and_then(|v| v.parse::<usize>().ok());
+            return m.map(|m| IndexKind::HnswFlat { m });
         }
-        IndexKind::FlatL2
+        if let Some(rest) = s.strip_prefix("HNSW") {
+            let m = rest.split(',').next().and_then(|v| v.parse::<usize>().ok());
+            return m.map(|m| IndexKind::HnswFlat { m });
+        }
+        if let Some(rest) = s.strip_prefix("IndexIVFPQ(") {
+            let inner = rest.strip_suffix(')')?;
+            let mut nlist = None;
+            let mut m = None;
+            for pair in inner.split(',') {
+                let pair = pair.trim();
+                if let Some((k, v)) = pair.split_once('=') {
+                    let parsed = v.trim().parse::<usize>().ok();
+                    match k.trim() {
+                        "nlist" => nlist = parsed,
+                        "M" => m = parsed,
+                        _ => {}
+                    }
+                }
+            }
+            return match (nlist, m) {
+                (Some(nlist), Some(m))
+                    if nlist > 0 && m > 0 && m <= IVFPQ_MAX_SUBQUANTIZERS =>
+                {
+                    Some(IndexKind::IvfPq { nlist, m })
+                }
+                _ => None,
+            };
+        }
+        None
+    }
+
+    pub fn parse(s: &str) -> Self {
+        Self::try_parse(s).unwrap_or(IndexKind::FlatL2)
     }
 }
 
@@ -129,9 +227,24 @@ impl FaissStore {
                     "index_factory(HNSW)",
                 )?;
             }
+            IndexKind::IvfPq { .. } => {
+                let desc = CString::new(kind.factory_string()).map_err(|e| e.to_string())?;
+                faiss_check(
+                    unsafe { faiss_index_factory(&mut ptr, dim as c_int, desc.as_ptr(), 1) },
+                    "index_factory(IVFPQ)",
+                )?;
+            }
         }
         if ptr.is_null() {
             return Err("faiss returned null index pointer".to_string());
+        }
+        if kind.is_ivf_pq() {
+            let ivf = unsafe { faiss_IndexIVF_cast(ptr) };
+            if ivf.is_null() {
+                unsafe { faiss_Index_free(ptr) };
+                return Err("failed to cast factory-built index to IndexIVF".to_string());
+            }
+            unsafe { faiss_IndexIVF_set_nprobe(ivf, kind.nprobe()) };
         }
         Ok(Self { ptr, dim, kind, ids: Vec::new() })
     }
@@ -139,6 +252,12 @@ impl FaissStore {
     pub fn dim(&self) -> usize { self.dim }
     pub fn kind(&self) -> IndexKind { self.kind }
     pub fn len(&self) -> Idx { unsafe { faiss_Index_ntotal(self.ptr) } }
+
+    /// Native training state (authoritative for `IndexIVF` — the factory-built
+    /// `IndexIVFPQ` is untrained until `train` runs).
+    fn native_is_trained(&self) -> bool {
+        unsafe { faiss_Index_is_trained(self.ptr) != 0 }
+    }
 
     /// Add `vectors` (f32, row-major, `n*dim`) with matching external ids.
     pub fn add(&mut self, vectors: &[f32], ids: &[String]) -> Result<(), String> {
@@ -151,6 +270,13 @@ impl FaissStore {
         }
         if n == 0 { return Ok(()); }
         if n > Idx::MAX as usize { return Err("Too many vectors".into()); }
+        if self.kind.is_ivf_pq() && !self.native_is_trained() {
+            // IndexIVF throws when adding to an untrained index; train first.
+            faiss_check(
+                unsafe { faiss_Index_train(self.ptr, n as Idx, vectors.as_ptr()) },
+                "IVFPQ_train",
+            )?;
+        }
         self.ids.try_reserve(n).map_err(|e| e.to_string())?;
         let owned_ids = ids.to_vec();
         faiss_check(unsafe { faiss_Index_add(self.ptr, n as Idx, vectors.as_ptr()) }, "Index_add")?;
@@ -206,19 +332,51 @@ impl FaissStore {
         let dim = read_sidecar(path, "dim")
             .and_then(|s| s.trim().parse::<usize>().ok())
             .unwrap_or(0);
-        let kind = read_sidecar(path, "kind")
-            .map(|s| IndexKind::parse(&s))
-            .unwrap_or(IndexKind::FlatL2);
+        let kind_raw = read_sidecar(path, "kind");
         if dim == 0 {
             unsafe { faiss_Index_free(ptr); }
             return Err(format!("dimension sidecar not found for {}", path.display()));
         }
+        let kind = match kind_raw {
+            Some(s) => match IndexKind::try_parse(&s) {
+                Some(parsed) => parsed,
+                None => {
+                    unsafe { faiss_Index_free(ptr); }
+                    return Err(format!("unsupported or corrupted kind sidecar: {:?}", s));
+                }
+            },
+            None => {
+                unsafe { faiss_Index_free(ptr); }
+                return Err("kind sidecar not found for index".into());
+            }
+        };
+        if unsafe { faiss_Index_d(ptr) } as usize != dim {
+            unsafe { faiss_Index_free(ptr); }
+            return Err("FAISS native dimension mismatch".into());
+        }
+        if kind.is_ivf_pq() {
+            let ivf = unsafe { faiss_IndexIVF_cast(ptr) };
+            if ivf.is_null() {
+                unsafe { faiss_Index_free(ptr); }
+                return Err("FAISS index is not an IndexIVFPQ".into());
+            }
+            // Native integrity check: persisted centroid count must match the
+            // validated sidecar (a corrupted sidecar would silently search the
+            // wrong coarse quantizer).
+            if unsafe { faiss_IndexIVF_nlist(ivf) } as usize
+                != match kind { IndexKind::IvfPq { nlist, .. } => nlist, _ => 0 }
+            {
+                unsafe { faiss_Index_free(ptr); }
+                return Err("FAISS IVF centroid count mismatch".into());
+            }
+            unsafe { faiss_IndexIVF_set_nprobe(ivf, kind.nprobe()) };
+        }
         let ids: Vec<String> = read_sidecar(path, "ids")
             .unwrap_or_default()
             .lines().filter(|l| !l.is_empty()).map(|s| s.to_string()).collect();
-        if unsafe { faiss_Index_d(ptr) } as usize != dim || unsafe { faiss_Index_ntotal(ptr) } != ids.len() as i64 {
+        if unsafe { faiss_Index_ntotal(ptr) } != ids.len() as i64 {
             unsafe { faiss_Index_free(ptr); }
-            return Err("FAISS native dimension or ID count mismatch".into());
+            return Err("FAISS native ID count mismatch".into());
         }
         Ok(Self { ptr, dim, kind, ids })
     }
@@ -377,6 +535,182 @@ mod tests {
             let p = if ext.is_empty() { tmp.clone() } else { tmp.with_extension(ext) };
             let _ = std::fs::remove_file(p);
         }
+    }
+}
+
+
+#[cfg(test)]
+mod ivfpq_native_tests {
+    // NOTE: these native tests require a toolchain with the vendored FAISS library.
+    use super::*;
+    use super::validation::{deterministic_vectors, reference_exact_l2};
+
+    #[test]
+    fn ivfpq_add_search_save_load_roundtrip() {
+        let dim = 16;
+        let n = 4000;
+        let corpus = deterministic_vectors(n, dim, 0xDEAD_BEEF);
+        let ids: Vec<String> = (0..n).map(|i| format!("ivf-{}", i)).collect();
+        let kind = IndexKind::IvfPq { nlist: 32, m: 4 };
+        let mut store = FaissStore::new_with_kind(dim, kind).expect("create IVFPQ");
+        store.add(&corpus, &ids).expect("add vectors");
+        assert_eq!(store.len(), n as i64);
+        let results = store.search(&corpus[0..dim], 5).expect("search");
+        assert!(!results.is_empty());
+        assert!(results.iter().all(|(id, _)| ids.contains(id)));
+        let tmp = std::env::temp_dir().join(format!("madar_ivfpq_test_{}.index", std::process::id()));
+        let _ = std::fs::remove_file(&tmp);
+        store.save(&tmp).expect("save");
+        store.save_sidecars(&tmp).expect("sidecars");
+        let loaded = FaissStore::load(&tmp).expect("load");
+        assert_eq!(loaded.kind(), kind);
+        assert_eq!(loaded.len(), n as i64);
+        assert_eq!(loaded.ids, ids);
+        let results = loaded.search(&corpus[0..dim], 5).expect("search");
+        assert!(!results.is_empty());
+        assert!(results.iter().all(|(id, _)| ids.contains(id)));
+        for w in results.windows(2) { assert!(w[0].1 <= w[1].1, "distances must be ascending"); }
+        for ext in ["", "dim", "ids", "kind"] {
+            let p = if ext.is_empty() { tmp.clone() } else { tmp.with_extension(ext) };
+            let _ = std::fs::remove_file(p);
+        }
+    }
+
+    #[test]
+    fn ivfpq_recall_at_10_against_exact_reference() {
+        // Conservative gate: approximate PQ index on a synthetic corpus must
+        // still deliver high recall against the independent brute-force reference.
+        let dim = 32;
+        let n = 8000;
+        let corpus = deterministic_vectors(n, dim, 0xF00D_FEED);
+        let ids: Vec<String> = (0..n).map(|i| format!("r-{}", i)).collect();
+        let kind = IndexKind::IvfPq { nlist: 64, m: 8 };
+        let mut store = FaissStore::new_with_kind(dim, kind).expect("create IVFPQ");
+        store.add(&corpus, &ids).expect("add");
+        let queries = 10;
+        let mut total_hits = 0usize;
+        for q in 0..queries {
+            let query = deterministic_vectors(1, dim, 0xBEEF + q as u64);
+            let expected = reference_exact_l2(&corpus, dim, &query, 10);
+            let actual = store.search(&query, 10).expect("search");
+            let exp_ids: Vec<String> = expected.iter().map(|(i, _)| ids[*i].clone()).collect();
+            total_hits += actual.iter().filter(|(id, _)| exp_ids.contains(id)).count();
+        }
+        let recall = total_hits as f64 / (queries * 10) as f64;
+        assert!(recall >= 0.70, "IVFPQ recall@10 too low: {:.3}", recall);
+    }
+
+    #[test]
+    fn corrupted_kind_sidecar_is_rejected() {
+        let dim = 8;
+        let mut store = FaissStore::new_with_kind(dim, IndexKind::IvfPq { nlist: 4, m: 2 }).expect("create IVFPQ");
+        let vectors: Vec<f32> = (0..8 * dim).map(|i| (i % 7) as f32 * 0.001).collect();
+        let ids: Vec<String> = (0..8).map(|i| format!("c-{}", i)).collect();
+        store.add(&vectors, &ids).expect("add");
+        let tmp = std::env::temp_dir().join(format!("madar_ivfpq_corrupt_test_{}.index", std::process::id()));
+        let _ = std::fs::remove_file(&tmp);
+        store.save(&tmp).expect("save");
+        store.save_sidecars(&tmp).expect("sidecars");
+        // Corrupt the kind sidecar: must not silently reload as FlatL2.
+        let kind_path = tmp.with_extension("kind");
+        std::fs::write(&kind_path, "IndexIVFPQ(nlist=999999,M=64)\n").expect("write corrupt");
+        let load = FaissStore::load(&tmp);
+        assert!(load.is_err(), "corrupted kind sidecar must be rejected");
+        let kind_path = tmp.with_extension("kind");
+        std::fs::write(&kind_path, "definitely-not-a-kind\n").expect("write corrupt");
+        assert!(FaissStore::load(&tmp).is_err(), "unknown kind must be rejected");
+        std::fs::remove_file(&kind_path).expect("remove corrupt");
+        assert!(FaissStore::load(&tmp).is_err(), "missing kind sidecar must be rejected");
+        for ext in ["", "dim", "ids", "kind"] {
+            let p = if ext.is_empty() { tmp.clone() } else { tmp.with_extension(ext) };
+            let _ = std::fs::remove_file(p);
+        }
+    }
+}
+
+#[cfg(test)]
+mod ivfpq_selection_tests {
+    use super::*;
+
+    /// Adaptive threshold: below 100k vectors stays exact; at/above switches.
+    #[test]
+    fn threshold_switches_at_exact_boundary() {
+        assert_eq!(IndexKind::adaptive(0, 128), IndexKind::FlatL2);
+        assert_eq!(IndexKind::adaptive(99_999, 1024), IndexKind::FlatL2);
+        match IndexKind::adaptive(100_000, 1024) {
+            IndexKind::IvfPq { nlist, m } => {
+                assert!(nlist >= IVFPQ_MIN_NLIST && nlist <= IVFPQ_MAX_NLIST);
+                assert_eq!(m, 64);
+            }
+            ref other => panic!("expected IvfPq at threshold, got {:?}", other),
+        }
+        assert!(IndexKind::adaptive(200_000, 1024).is_ivf_pq());
+    }
+
+    /// nlist = round(4 * sqrt(N)) clamped to [256, 16384].
+    #[test]
+    fn nlist_formula_and_clamps() {
+        assert_eq!(IndexKind::adaptive_nlist(1), IVFPQ_MIN_NLIST);          // rounds below 256 -> clamp
+        assert_eq!(IndexKind::adaptive_nlist(100_000), 1265);              // round(4*sqrt(100k)) = 1265
+        assert_eq!(IndexKind::adaptive_nlist(10_000_000), 12649);          // round(4*3162.2776)=12649; within clamp
+        assert_eq!(IndexKind::adaptive_nlist(4_000_000), 8000);            // 4*2000 = 8000
+        assert_eq!(IndexKind::adaptive_nlist(100_000_000), IVFPQ_MAX_NLIST);
+    }
+
+    /// nprobe = max(16, nlist/32).
+    #[test]
+    fn nprobe_matches_formula() {
+        assert_eq!(IndexKind::adaptive_nprobe(256), 16);
+        assert_eq!(IndexKind::adaptive_nprobe(512), 16);
+        assert_eq!(IndexKind::adaptive_nprobe(1024), 32);
+        assert_eq!(IndexKind::adaptive_nprobe(4096), 128);
+        assert_eq!(IndexKind::adaptive_nprobe(16384), 512);
+        assert_eq!(IndexKind::IvfPq { nlist: 4096, m: 64 }.nprobe(), 128);
+    }
+
+    /// M = largest divisor of dim not exceeding 64.
+    #[test]
+    fn max_subquantizers_divides_dim() {
+        assert_eq!(IndexKind::max_subquantizers(0), 1);
+        assert_eq!(IndexKind::max_subquantizers(1), 1);
+        assert_eq!(IndexKind::max_subquantizers(2), 2);
+        assert_eq!(IndexKind::max_subquantizers(7), 7);
+        assert_eq!(IndexKind::max_subquantizers(16), 16);
+        assert_eq!(IndexKind::max_subquantizers(128), 64);   // 128 % 64 = 0
+        assert_eq!(IndexKind::max_subquantizers(96), 48);    // 96 % 48 = 0, 96 % 64 = 32
+        assert_eq!(IndexKind::max_subquantizers(100), 50);   // 100 % 50 = 0, 100 % 64 = 36
+        assert_eq!(IndexKind::max_subquantizers(1024), 64);
+        assert_eq!(IndexKind::max_subquantizers(4096), 64);
+    }
+
+    /// Factory string and strict parse roundtrip.
+    #[test]
+    fn factory_string_and_strict_parse_roundtrip() {
+        let kind = IndexKind::IvfPq { nlist: 1024, m: 32 };
+        assert_eq!(kind.factory_string(), "IVF1024,PQ32");
+        assert_eq!(kind.as_str(), "IndexIVFPQ(nlist=1024,M=32)");
+        let parsed = IndexKind::try_parse(&kind.as_str()).expect("strict parse");
+        assert_eq!(parsed, kind);
+        assert_eq!(IndexKind::parse(&kind.as_str()), kind);
+        // Legacy and flat spellings still parse.
+        assert_eq!(IndexKind::try_parse("IndexFlatL2"), Some(IndexKind::FlatL2));
+        assert_eq!(IndexKind::try_parse("HNSW16,Flat"), Some(IndexKind::HnswFlat { m: 16 }));
+        // Strict parse rejects malformed strings rather than silently defaulting.
+        assert_eq!(IndexKind::try_parse("IVF1024,PQ32"), None);
+        assert_eq!(IndexKind::try_parse("IndexIVFPQ(nlist=1024)"), None);
+        assert_eq!(IndexKind::try_parse("IndexIVFPQ(nlist=0,M=64)"), None);
+        assert_eq!(IndexKind::try_parse("IndexIVFPQ(nlist=1024,M=0)"), None);
+        assert_eq!(IndexKind::try_parse(""), None);
+        assert_eq!(IndexKind::try_parse("IndexHNSWFlat(M=abc)"), None);
+    }
+
+    /// Adaptive selection produces a factory-string-valid kind at the real scale.
+    #[test]
+    fn adaptive_factory_string_for_scale() {
+        let kind = IndexKind::adaptive(20_000_000, 1024);
+        assert_eq!(kind.factory_string(), format!("IVF{},PQ64", 16384));
+        assert_eq!(kind.nprobe(), 512);
+        assert!(kind.is_ivf_pq());
     }
 }
 

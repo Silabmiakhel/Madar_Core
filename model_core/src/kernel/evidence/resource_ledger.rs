@@ -1,25 +1,25 @@
 //! Experimental accounting of admitted bytes, not a process RAM cap.
 use std::sync::{Arc,atomic::{AtomicUsize,Ordering}};
 
-pub(super) struct ResourceLedger {
+pub struct ResourceLedger {
     limit:usize,
     reserved:AtomicUsize,
     denied:AtomicUsize,
 }
 
 // FN-UEGDI-062: non-cloneable owned reservation; ledger outlives every lease.
-pub(super) struct Reservation {
+pub struct Reservation {
     ledger:Arc<ResourceLedger>,
     bytes:usize,
 }
 
 impl ResourceLedger {
-    pub(super) fn new(limit:usize)->Arc<Self>{
+    pub fn new(limit:usize)->Arc<Self>{
         Arc::new(Self{limit,reserved:AtomicUsize::new(0),denied:AtomicUsize::new(0)})
     }
 
     // FN-UEGDI-061: linearizable weighted admission with overflow rejection.
-    pub(super) fn reserve(self:&Arc<Self>,bytes:usize)->Option<Reservation>{
+    pub fn reserve(self:&Arc<Self>,bytes:usize)->Option<Reservation>{
         if self.reserved.try_update(Ordering::AcqRel,Ordering::Acquire,|current|
             current.checked_add(bytes).filter(|&next|next<=self.limit)).is_err(){
             let _=self.denied.try_update(Ordering::Relaxed,Ordering::Relaxed,|n|Some(n.saturating_add(1)));
@@ -28,13 +28,13 @@ impl ResourceLedger {
         Some(Reservation{ledger:Arc::clone(self),bytes})
     }
 
-    pub(super) fn reserved(&self)->usize{self.reserved.load(Ordering::Acquire)}
-    pub(super) fn denied(&self)->usize{self.denied.load(Ordering::Relaxed)}
-    pub(super) fn limit(&self)->usize{self.limit}
+    pub fn reserved(&self)->usize{self.reserved.load(Ordering::Acquire)}
+    pub fn denied(&self)->usize{self.denied.load(Ordering::Relaxed)}
+    pub fn limit(&self)->usize{self.limit}
 }
 
 impl Reservation {
-    pub(super) fn bytes(&self)->usize{self.bytes}
+    pub fn bytes(&self)->usize{self.bytes}
 }
 
 impl Drop for Reservation {
