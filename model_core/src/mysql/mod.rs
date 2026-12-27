@@ -1023,7 +1023,7 @@ impl Mysql {
     pub fn summary_chunks_for_book(&self, book_id: &str) -> Result<Vec<(String, i32, Option<i32>, String)>, String> {
         let mut conn = self.conn()?;
         let rows: Vec<(String, i32, Option<i32>, String)> = conn
-            .query(
+            .exec(
                 "SELECT id, chunk_index, page_number, text
                  FROM knowledge_chunks
                  WHERE book_id = ? AND chunk_kind IN ('chapter_summary','book_summary')

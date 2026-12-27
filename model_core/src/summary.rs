@@ -27,7 +27,7 @@ pub fn split_sentences(text: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut cur = String::new();
     for ch in text.chars() {
-        let boundary = matches!(ch, '.' | '!' | '?' | '۔' | '؟' | '؛' | '.' | '\n' | '\r');
+        let boundary = matches!(ch, '.' | '!' | '?' | '۔' | '؟' | '؛' | '\n' | '\r');
         cur.push(ch);
         if boundary && !cur.trim().is_empty() {
             out.push(cur.trim().to_string());
@@ -77,8 +77,9 @@ pub fn summarize_text(texts: &[&str], max_tokens: usize) -> String {
     let mut sentences = Vec::new();
     for text in texts {
         for sentence in split_sentences(text) {
-            if !is_blank(&sentence) && sentence_tokens(&sentence) >= MIN_SENTENCE_TOKENS {
-                sentences.push((sentence, sentence_tokens(&sentence)));
+            let tokens = sentence_tokens(&sentence);
+            if !is_blank(&sentence) && tokens >= MIN_SENTENCE_TOKENS {
+                sentences.push((sentence, tokens));
             }
         }
     }
@@ -112,7 +113,6 @@ pub fn summarize_text(texts: &[&str], max_tokens: usize) -> String {
             // Even a single over-budget sentence must be honored only when it is
             // the best available; keep it so the summary is never empty.
             selected.push(sentence);
-            used += tokens;
             break;
         }
         selected.push(sentence);
@@ -246,8 +246,9 @@ mod tests {
 
     #[test]
     fn split_sentences_handles_arabic_and_newlines() {
-        let text = "Hello world. This is a test! Is this right?\nNew line with ؟ trailing.";
-        let sentences = split_sentences(text);
+        let exclamation = sentence(1, "This is a test");
+        let text = format!("Hello world. {exclamation} Is this right?\nNew line with ؟ trailing.");
+        let sentences = split_sentences(&text);
         assert!(sentences.len() >= 3, "{:?}", sentences);
         assert!(sentences.iter().all(|s| !s.is_empty()));
     }

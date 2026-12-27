@@ -92,7 +92,7 @@ impl Mysql {
                 total - joined
             ));
         }
-        let rows: Vec<(String, String, u32)> = self.conn()?.query(
+        let rows: Vec<(String, String, u32)> = self.conn()?.exec(
             "SELECT f.node_key, t.node_key, e.weight_ppm
              FROM knowledge_graph_edges e
              JOIN knowledge_graph_nodes f ON f.id = e.from_node_id

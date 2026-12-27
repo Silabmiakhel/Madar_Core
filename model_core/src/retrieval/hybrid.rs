@@ -293,6 +293,7 @@ pub struct EvidencePassage {
 /// Byte-bounded evidence admission. The reservation is held by the returned
 /// bundle — when it drops, the bytes are released. Passages above budget are
 /// rejected explicitly and never silently truncated.
+#[derive(Debug)]
 pub struct EvidenceBundle {
     pub passages: Vec<EvidencePassage>,
     pub total_bytes: usize,
@@ -385,7 +386,7 @@ pub struct HybridEvidenceGate {
 impl HybridEvidenceGate {
     pub fn new(budget_bytes: usize) -> Self {
         HybridEvidenceGate {
-            ledger: Arc::new(ResourceLedger::new(budget_bytes)),
+            ledger: ResourceLedger::new(budget_bytes),
             citation_lock: Mutex::new(()),
         }
     }
@@ -409,7 +410,7 @@ mod tests {
     use super::*;
 
     fn graph_with_chain(edges: Vec<(usize, usize, u32)>) -> WeightedGraph {
-        let mut g = WeightedGraph::new(edges.iter().map(|(a, b, _)| a.max(*b) + 1).max().unwrap_or(1));
+        let mut g = WeightedGraph::new(edges.iter().map(|(a, b, _)| (*a).max(*b) + 1).max().unwrap_or(1));
         for (a, b, w) in edges {
             g.add_edge(a, b, w).unwrap();
         }
@@ -434,7 +435,7 @@ mod tests {
 
     #[test]
     fn graph_paths_reject_cycles_and_oversized_hops() {
-        let g = graph_with_chain(vec![(0, 1, 100), (1, 2, 100), (2, 0, 100)]);
+        let mut g = graph_with_chain(vec![(0, 1, 100), (1, 2, 100), (2, 0, 100)]);
         // No valid path from 0 to 0 without entering the cycle (0 already visited).
         let paths = g.paths(0, 2, 3).unwrap();
         assert_eq!(paths.len(), 1); // 0 -> 1 -> 2 is the only simple path (cycle back to 0 is blocked)
@@ -489,7 +490,7 @@ mod tests {
 
     #[test]
     fn evidence_budget_is_exact_and_fail_closed() {
-        let ledger = Arc::new(ResourceLedger::new(100));
+        let ledger = ResourceLedger::new(100);
         let passages = vec![
             EvidencePassage { book_id: "b".into(), chunk_id: "c1".into(), page: 1, offset: 0,
                               text: "x".repeat(60), score: 0.5 },

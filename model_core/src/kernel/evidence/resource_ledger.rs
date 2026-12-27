@@ -1,6 +1,7 @@
 //! Experimental accounting of admitted bytes, not a process RAM cap.
 use std::sync::{Arc,atomic::{AtomicUsize,Ordering}};
 
+#[derive(Debug)]
 pub struct ResourceLedger {
     limit:usize,
     reserved:AtomicUsize,
@@ -8,6 +9,7 @@ pub struct ResourceLedger {
 }
 
 // FN-UEGDI-062: non-cloneable owned reservation; ledger outlives every lease.
+#[derive(Debug)]
 pub struct Reservation {
     ledger:Arc<ResourceLedger>,
     bytes:usize,

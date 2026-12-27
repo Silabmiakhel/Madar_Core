@@ -7,7 +7,7 @@
 use crate::chunking::{build_chunks, Chunk};
 use crate::document;
 use crate::embedding::{embed_batch, vector_to_bytes, DEFAULT_LOCAL_DIM};
-use crate::faiss::{FaissStore, IndexKind, IVFPQ_THRESHOLD, IVFPQ_MIN_NLIST, IVFPQ_MAX_NLIST, IVFPQ_MAX_SUBQUANTIZERS};
+use crate::faiss::{FaissStore, IndexKind, IVFPQ_THRESHOLD};
 use crate::json::json_string;
 use crate::mysql::{simple_uuid, Book, ChunkInsert, Mysql};
 use blake2::{Blake2b512, Digest};
@@ -733,7 +733,7 @@ impl Pipeline {
             if base_scores[i]>base_scores[*local]{*local=i;}
         }
         let mut support_by_idx:Vec<f64>=Vec::new();
-        for (i,h) in hits.iter().enumerate(){
+        for h in &hits {
             let anchor_idx=candidates_seen[&h.book_id];
             let anchor=hits[anchor_idx].chunk_id.clone();
             let candidate_key=format!("chunk:{}",h.chunk_id);
@@ -981,6 +981,7 @@ fn core_kb_030_live_revision_same_count(){
 /// Threshold-switching contract from CORE-SCALE-INTEL-01 / IVFPQ wiring.
 #[test]
 fn effective_index_kind_switches_at_threshold(){
+    use crate::faiss::{IVFPQ_MIN_NLIST, IVFPQ_MAX_NLIST, IVFPQ_MAX_SUBQUANTIZERS};
     let mut s=KBSettings::default();
     s.index_kind="IndexFlatL2".into();
     // Below the threshold: the configured kind is honored.
